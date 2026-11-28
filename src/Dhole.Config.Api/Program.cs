@@ -89,6 +89,7 @@ app.MapCatalogGroupEndpoints();
 app.MapCatalogItemEndpoints();
 app.MapOperationsTransitionRuleEndpoints();
 app.MapOperationsRouteLocationEndpoints();
+app.MapOperationsDestinationProfileEndpoints();
 app.MapSrmCatalogEndpoints();
 app.MapPublicPricingWarehouseEndpoints();
 app.MapPublicPricingWarehouseLookupEndpoints();
