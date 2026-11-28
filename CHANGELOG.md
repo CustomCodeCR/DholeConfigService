@@ -1,3 +1,8 @@
+## [1.13.0] - 2026-11-28 (unpublished candidate)
+
+- Add route identity and destination profile resolvers, inactive transition and country profile templates.
+- QA, tag verification, staging and scope acceptance pending; production not authorized.
+
 ## [1.12.0] - 2026-11-18
 
 ### Added
