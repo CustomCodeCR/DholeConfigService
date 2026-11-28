@@ -88,6 +88,7 @@ app.MapGrpcService<ConfigCatalogGrpcService>();
 app.MapCatalogGroupEndpoints();
 app.MapCatalogItemEndpoints();
 app.MapOperationsTransitionRuleEndpoints();
+app.MapOperationsRouteLocationEndpoints();
 app.MapSrmCatalogEndpoints();
 app.MapPublicPricingWarehouseEndpoints();
 app.MapPublicPricingWarehouseLookupEndpoints();
