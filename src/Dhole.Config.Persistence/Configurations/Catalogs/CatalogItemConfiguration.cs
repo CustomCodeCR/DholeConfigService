@@ -39,7 +39,7 @@ internal sealed class CatalogItemConfiguration : EntityTypeConfigurationBase<Cat
 
         builder.HasIndex(x => new { x.CatalogGroupId, x.Slug }).IsUnique();
 
-        // Unique name/terminal expression is managed by ScopeRouteLocationNamesByTerminal migration.
+        // Unique name/terminal discriminator is managed by ScopeRouteLocationNamesByTerminal migration.
         builder.HasIndex(x => new { x.CatalogGroupId, x.Name });
 
         builder.HasIndex(x => new { x.CatalogGroupId, x.SortOrder });
