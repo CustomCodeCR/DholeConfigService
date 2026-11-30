@@ -23,7 +23,8 @@ public interface ICatalogItemRepository : IRepository<CatalogItem, Guid>
         Guid catalogGroupId,
         string name,
         Guid? excludeId = null,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        string? metadataJson = null
     );
 
     Task<CatalogItem?> GetByCodeAsync(
