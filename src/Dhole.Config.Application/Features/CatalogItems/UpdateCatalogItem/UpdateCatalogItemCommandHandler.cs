@@ -44,7 +44,8 @@ public sealed class UpdateCatalogItemCommandHandler(
                 catalogGroup.Id,
                 command.Name,
                 catalogItem.Id,
-                cancellationToken
+                cancellationToken,
+                command.MetadataJson
             )
         )
         {

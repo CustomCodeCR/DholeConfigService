@@ -61,7 +61,7 @@ public sealed class CreateCatalogItemCommandHandler(
             return Result.Failure<Guid>(ConfigErrors.CatalogItemSlugAlreadyExists);
         }
 
-        if (await catalogItems.ExistsByNameAsync(catalogGroup.Id, command.Name, cancellationToken: cancellationToken))
+        if (await catalogItems.ExistsByNameAsync(catalogGroup.Id, command.Name, cancellationToken: cancellationToken, metadataJson: command.MetadataJson))
         {
             return Result.Failure<Guid>(ConfigErrors.CatalogItemNameAlreadyExists);
         }
