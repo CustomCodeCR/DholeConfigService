@@ -20,10 +20,22 @@ public sealed class RouteLocationNameTests
         var repo = new CatalogItemRepository(db);
         foreach (var group in new[] { "pol", "poe", "pod" })
         {
-            var groupId = await db.CatalogGroups.AsNoTracking().Where(x => x.Slug == group)
-                .Select(x => x.Id).SingleAsync();
             await using var tx = await db.Database.BeginTransactionAsync();
             var suffix = Guid.NewGuid().ToString("N");
+            var groupId = await db.CatalogGroups.AsNoTracking().Where(x => x.Slug == group)
+                .Select(x => x.Id).SingleOrDefaultAsync();
+            if (groupId == Guid.Empty)
+            {
+                groupId = Guid.NewGuid();
+                var groupCode = "TEST-" + suffix;
+                var groupName = "Route test " + group + " " + suffix;
+                await db.Database.ExecuteSqlInterpolatedAsync($"""
+                    INSERT INTO config."CatalogGroups" (id, code, slug, name,
+                        is_system, is_active, created_at_utc, created_by, is_deleted)
+                    VALUES ({groupId}, {groupCode}, {group}, {groupName},
+                        false, true, now(), 'route-test', false)
+                    """);
+            }
             var name = "Delaware, Estados Unidos " + suffix;
             const string cy = """{"terminalType":"CY","countryCode":"US","transportMode":"Maritime"}""";
             const string sd = """{"terminalType":"SD","countryCode":"US","transportMode":"Land"}""";
