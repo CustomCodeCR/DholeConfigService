@@ -41,8 +41,8 @@ internal sealed class CatalogItemConfiguration : EntityTypeConfigurationBase<Cat
 
         // Archived supplier names must be available for a fresh supplier ID.
         // Other catalogs keep the legacy application-level deleted-name reservation.
-        builder.HasIndex(x => new { x.CatalogGroupId, x.Name }).IsUnique()
-            .HasFilter("is_deleted = false");
+        // Unique name/terminal discriminator is managed by ScopeRouteLocationNamesByTerminal migration.
+        builder.HasIndex(x => new { x.CatalogGroupId, x.Name });
 
         builder.HasIndex(x => new { x.CatalogGroupId, x.SortOrder });
 
