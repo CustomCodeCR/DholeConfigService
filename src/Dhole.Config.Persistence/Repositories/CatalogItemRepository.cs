@@ -52,25 +52,49 @@ public sealed class CatalogItemRepository(ServiceDbContext dbContext)
         Guid catalogGroupId,
         string name,
         Guid? excludeId = null,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        string? metadataJson = null
     )
     {
         var value = name.Trim();
+        var groupSlug = await dbContext.CatalogGroups.AsNoTracking()
+            .Where(group => group.Id == catalogGroupId)
+            .Select(group => group.Slug).SingleOrDefaultAsync(cancellationToken);
+        var isSrmSupplier = groupSlug == "srm-suppliers";
+        var candidates = dbContext.CatalogItems.AsNoTracking().Where(x =>
+            x.CatalogGroupId == catalogGroupId && x.Name == value
+            && (isSrmSupplier ? !x.IsDeleted : true)
+            && (!excludeId.HasValue || x.Id != excludeId.Value));
 
-        // Only SRM suppliers may reuse a name after logical deletion.
-        // Preserve the existing name-reservation policy for every other Config catalog.
-        var isSrmSupplier = await dbContext.CatalogGroups.AsNoTracking().AnyAsync(
-            group => group.Id == catalogGroupId && group.Slug == "srm-suppliers",
-            cancellationToken
-        );
-        return await dbContext.CatalogItems.AnyAsync(
-            x =>
-                x.CatalogGroupId == catalogGroupId
-                && x.Name == value
-                && (isSrmSupplier ? !x.IsDeleted : true)
-                && (!excludeId.HasValue || x.Id != excludeId.Value),
-            cancellationToken
-        );
+        if (groupSlug is "pol" or "poe" or "pod")
+        {
+            var terminal = RouteTerminal(groupSlug, metadataJson);
+            var metadata = await candidates.Select(x => x.MetadataJson).ToListAsync(cancellationToken);
+            return metadata.Any(existing => RouteTerminal(groupSlug, existing) == terminal);
+        }
+        return await candidates.AnyAsync(cancellationToken);
+    }
+
+    private static string RouteTerminal(string groupSlug, string? metadataJson)
+    {
+        if (!string.IsNullOrWhiteSpace(metadataJson))
+        {
+            try
+            {
+                using var document = JsonDocument.Parse(metadataJson);
+                var root = document.RootElement;
+                string? Read(string key) => root.ValueKind == JsonValueKind.Object
+                    && root.TryGetProperty(key, out var item) && item.ValueKind == JsonValueKind.String
+                    ? item.GetString()?.Trim(' ').ToUpperInvariant() : null;
+                var terminal = Read("terminalType");
+                if (terminal is "CY" or "SD" or "APT") return terminal;
+                var mode = Read("transportMode");
+                if (mode == "LAND") return "SD";
+                if (mode == "AIR") return "APT";
+            }
+            catch (JsonException) { }
+        }
+        return groupSlug == "pod" ? "SD" : "CY";
     }
 
     public Task<CatalogItem?> GetByCodeAsync(
@@ -387,6 +411,13 @@ public sealed class CatalogItemRepository(ServiceDbContext dbContext)
                 .FirstOrDefaultAsync(cancellationToken);
         }
 
+        if (IsPortCatalog(groupSlug))
+        {
+            var explicitIdentity = await GetLookupAsync(groupSlug, normalizedValue, cancellationToken)
+                ?? await GetLookupByCodeAsync(groupSlug, normalizedValue, cancellationToken);
+            if (explicitIdentity is not null) return explicitIdentity;
+        }
+
         var exact = await dbContext
             .CatalogItems.AsNoTracking()
             .Where(x =>
@@ -415,12 +446,11 @@ public sealed class CatalogItemRepository(ServiceDbContext dbContext)
                 x.MetadataJson,
                 x.IsActive && x.CatalogGroup.IsActive
             ))
-            .FirstOrDefaultAsync(cancellationToken);
+            .Take(IsPortCatalog(groupSlug) ? 2 : 1)
+            .ToListAsync(cancellationToken);
 
-        if (exact is not null)
-        {
-            return exact;
-        }
+        if (exact.Count > 1) return null;
+        if (exact.Count == 1) return exact[0];
 
         // Segunda etapa: comparación canónica contra los elementos activos de Config.
         // Tolera acentos, separadores, aliases, nombres compuestos y errores menores,

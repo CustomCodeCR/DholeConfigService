@@ -377,9 +377,7 @@ namespace Dhole.Config.Persistence.Migrations
                     b.HasIndex("CatalogGroupId", "Code")
                         .IsUnique();
 
-                    b.HasIndex("CatalogGroupId", "Name")
-                        .IsUnique()
-                        .HasFilter("is_deleted = false");
+                    b.HasIndex("CatalogGroupId", "Name");
 
                     b.HasIndex("CatalogGroupId", "Slug")
                         .IsUnique();

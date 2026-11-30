@@ -1,3 +1,9 @@
+## [1.13.1] - 2026-11-30 (candidate)
+
+- PATCH: POL, POE and POD allow identical display names for distinct CY, SD and APT terminals. Same-terminal duplicates remain rejected on create and update; non-route catalogs retain their policy.
+- PostgreSQL expression index preserves active-name uniqueness per terminal only in route groups. Existing IDs, slugs, codes and history remain unchanged. Ambiguous name-only lookups return no match; explicit IDs, slugs and codes still resolve.
+- REST, audit, cache invalidation and realtime event pipeline unchanged. Config 1.13.0 → 1.13.1; ecosystem candidate 1.152.13. CI and authenticated staging pending.
+
 ## [1.13.0] - 2026-11-28 (unpublished candidate)
 
 - Add route identity and destination profile resolvers, inactive transition and country profile templates.
