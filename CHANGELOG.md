@@ -1,3 +1,7 @@
+## [1.13.4] - 2026-12-01
+
+- Offload staging image builds to GitHub-hosted CI, verify exact commit artifacts and retain existing host lease and runtime validation. Candidate only; production unchanged.
+
 ## [1.13.3] - 2026-12-01
 
 - Route staging and production to separate runner labels; guard host deployment with a worker-scoped shared lease; remove per-deploy image pruning. Preserve existing migrations, health checks and REST/realtime contracts.
