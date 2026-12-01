@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "ecosystem": "Dhole",
   "component": "DholeConfigService",
-  "version": "1.13.1",
-  "ecosystemVersion": "1.152.13",
-  "releaseId": "DH-20261130-ROUTE-TERMINAL-NAMES",
-  "releaseStatus": "candidate-ci-staging-pending",
-  "businessReleaseId": "DH-20261130-ROUTE-TERMINAL-NAMES"
+  "version": "1.13.5",
+  "ecosystemVersion": "1.162.5",
+  "releaseId": "DH-20261201-DEPLOY-OPTIMIZATION-MASTER",
+  "releaseStatus": "master-candidate-ci-staging-pending",
+  "businessReleaseId": "DH-20261201-DEPLOY-OPTIMIZATION-MASTER"
 }
