@@ -1,3 +1,7 @@
+## [1.13.5] - 2026-12-01
+
+- Production-only backport of hosted exact-image builds, host lease, dedicated runner and end-to-end SLO telemetry. Preserve the master business baseline and all existing production readiness checks. Pending coordinated validation.
+
 ## [1.13.1] - 2026-11-30 (candidate)
 
 - PATCH: POL, POE and POD allow identical display names for distinct CY, SD and APT terminals. Same-terminal duplicates remain rejected on create and update; non-route catalogs retain their policy.
