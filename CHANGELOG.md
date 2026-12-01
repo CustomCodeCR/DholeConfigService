@@ -1,3 +1,7 @@
+## [1.13.2] - 2026-12-01
+
+- Use persistent local base-image and BuildKit cache on automatic staging deployments; refresh upstream base images on manual runs. Bound infrastructure clone and pre-deployment image builds, preserve existing health and migration checks, and record end-to-end 300-second SLO including runner queue when available.
+
 ## [1.13.1] - 2026-11-30 (candidate)
 
 - PATCH: POL, POE and POD allow identical display names for distinct CY, SD and APT terminals. Same-terminal duplicates remain rejected on create and update; non-route catalogs retain their policy.
