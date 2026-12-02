@@ -31,6 +31,7 @@ public sealed class ServiceDbContext(DbContextOptions<ServiceDbContext> options,
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         AddRealtimeInvalidations();
+        AddAnalyticsChanges();
         AddDomainEventsToOutbox();
         return base.SaveChangesAsync(cancellationToken);
     }
@@ -38,6 +39,7 @@ public sealed class ServiceDbContext(DbContextOptions<ServiceDbContext> options,
     public override int SaveChanges()
     {
         AddRealtimeInvalidations();
+        AddAnalyticsChanges();
         AddDomainEventsToOutbox();
         return base.SaveChanges();
     }
@@ -110,6 +112,31 @@ public sealed class ServiceDbContext(DbContextOptions<ServiceDbContext> options,
 
         modelBuilder.ApplyConfiguration(new OutboxMessageConfiguration());
         modelBuilder.ApplyConfiguration(new InboxMessageConfiguration());
+    }
+
+    private void AddAnalyticsChanges()
+    {
+        if (!ConfigAnalyticsChange.IsEnabled(realtimeConfiguration)) return;
+        ChangeTracker.DetectChanges();
+        foreach (var entry in ChangeTracker.Entries()
+            .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).ToArray())
+        {
+            // Suppliers are catalog items; the owner resolves the catalog group on read.
+            // SupplierBankRecord is deliberately excluded, including its identifier.
+            var identity = entry.Entity switch
+            {
+                CatalogGroup g => (Kind: "catalog-group", Id: g.Id, Deleted: g.IsDeleted),
+                CatalogItem i => (Kind: "catalog-item", Id: i.Id, Deleted: i.IsDeleted),
+                SupplierRouteRecord r => (Kind: "supplier-route", Id: r.Id, Deleted: false),
+                SupplierFollowupRecord f => (Kind: "supplier-followup", Id: f.Id, Deleted: false),
+                SupplierRouteAuditRecord a => (Kind: "supplier-route-audit", Id: a.Id, Deleted: false),
+                _ => (Kind: "", Id: Guid.Empty, Deleted: false)
+            };
+            if (identity.Id == Guid.Empty) continue;
+            var action = entry.State == EntityState.Deleted || identity.Deleted ? "deleted" :
+                entry.State == EntityState.Added ? "created" : "updated";
+            OutboxMessages.Add(ConfigAnalyticsChange.Create(identity.Kind, identity.Id, action, DateTimeOffset.UtcNow));
+        }
     }
 
     private void AddRealtimeInvalidations()
