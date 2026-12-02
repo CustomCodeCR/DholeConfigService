@@ -32,7 +32,7 @@ public sealed class ConfigAnalyticsChangeTests
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
         hook.Invoke(db, null);
         var messages = db.OutboxMessages.Local.ToArray();
-        Assert.AreEqual(5,messages.Length);
+        Assert.HasCount(5, messages);
         var kinds = new List<string>();
         foreach (var message in messages)
         {

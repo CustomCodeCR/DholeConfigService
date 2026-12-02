@@ -1,3 +1,7 @@
+## [1.14.1] - 2026-12-02
+
+- Fix MSTEST0037 in analytics contract test so strict warnings-as-errors builds can run.
+
 ## [1.14.0] - 2026-12-02
 
 - Add disabled-by-default transactional analytics change signals for Config catalogs (including SRM suppliers), supplier routes, followups and route audits; exclude bank records. Route to isolated ingestion stream and retry analytics publications up to five attempts. Contract tests added; full write-path coverage, owner permissions, consumer, CI and staging pending.
