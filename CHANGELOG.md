@@ -1,3 +1,7 @@
+## [1.14.0] - 2026-12-02
+
+- Add disabled-by-default transactional analytics change signals for Config catalogs (including SRM suppliers), supplier routes, followups and route audits; exclude bank records. Route to isolated ingestion stream and retry analytics publications up to five attempts. Contract tests added; full write-path coverage, owner permissions, consumer, CI and staging pending.
+
 ## [1.13.4] - 2026-12-01
 
 - Offload staging image builds to GitHub-hosted CI, verify exact commit artifacts and retain existing host lease and runtime validation. Candidate only; production unchanged.

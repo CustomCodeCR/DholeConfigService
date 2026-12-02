@@ -4,6 +4,7 @@ using CustomCodeFramework.Messaging.Outbox.Processing;
 using CustomCodeFramework.Redis.Streams.Abstractions;
 using CustomCodeFramework.Redis.Streams.Messages;
 using Dhole.Config.Persistence.DbContexts;
+using Dhole.Config.Persistence.Messaging;
 using Microsoft.EntityFrameworkCore;
 
 namespace Dhole.Config.Worker.Outbox;
@@ -58,17 +59,22 @@ internal sealed class OutboxProcessor(
 
                 processedCount++;
             }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception exception)
             {
                 message.RetryCount++;
-                message.Status = OutboxMessageStatus.Failed;
+                message.Status = message.EventName == ConfigAnalyticsChange.EventName && message.RetryCount < 5
+                    ? OutboxMessageStatus.Pending : OutboxMessageStatus.Failed;
                 message.ErrorMessage = exception.Message;
 
                 failedCount++;
 
                 logger.LogError(
                     exception,
-                    "Failed to publish auth outbox message {EventId}.",
+                    "Failed to publish Config outbox message {EventId}.",
                     message.EventId
                 );
             }
@@ -86,6 +92,8 @@ internal sealed class OutboxProcessor(
 
     private string ResolveStreamName(string eventName)
     {
+        if (eventName == ConfigAnalyticsChange.EventName)
+            return ConfigAnalyticsChange.ResolveStream(configuration);
         if (eventName is "config.catalog-group.changed.v1"
             or "config.catalog-item.changed.v1" or "config.catalog-list.changed.v1"
             or "srm.supplier.changed.v1")
