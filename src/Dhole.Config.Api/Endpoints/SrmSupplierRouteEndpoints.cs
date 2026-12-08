@@ -32,6 +32,11 @@ internal static class SrmSupplierRouteEndpoints
         // Pricing can discover coverage without receiving contacts, fiscal data or banking information.
         routes.MapGet("/pricing-supplier-coverage", PricingCoverage)
             .RequireScope("pricing.cost.view");
+        // Origin only receives the same minimal identities for an explicit land route.
+        routes.MapGet("/operations-road-supplier-coverage",
+            (Guid? originId, Guid? destinationId, ICatalogGroupRepository groups, ServiceDbContext db, CancellationToken ct) =>
+                PricingCoverage("land", originId, destinationId, groups, db, ct))
+            .RequireScope("operations.origin.read");
         return routes;
     }
 
