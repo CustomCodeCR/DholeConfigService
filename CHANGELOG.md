@@ -1,3 +1,7 @@
+## [1.14.0] - 2026-12-08
+
+- Expose active SRM land-route supplier identities for Operations Origin using its existing read scope; reuse exact route coverage without granting Pricing or supplier administration permissions.
+
 ## [1.13.4] - 2026-12-01
 
 - Offload staging image builds to GitHub-hosted CI, verify exact commit artifacts and retain existing host lease and runtime validation. Candidate only; production unchanged.
