@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "ecosystem": "Dhole",
   "component": "DholeConfigService",
-  "version": "1.13.5",
-  "ecosystemVersion": "1.162.5",
-  "releaseId": "DH-20261201-DEPLOY-OPTIMIZATION-MASTER",
+  "version": "1.14.1",
+  "ecosystemVersion": "3.28.8",
+  "releaseId": "DH-20261209-PRICING-CARRIER-CATALOG-3288",
   "releaseStatus": "master-candidate-ci-staging-pending",
-  "businessReleaseId": "DH-20261201-DEPLOY-OPTIMIZATION-MASTER"
+  "businessReleaseId": "DH-20261209-PRICING-CARRIER-CATALOG-3288"
 }

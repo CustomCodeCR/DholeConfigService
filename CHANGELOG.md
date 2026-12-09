@@ -1,3 +1,7 @@
+## [1.14.1] - 2026-12-09
+
+- Promoción selectiva del PATCH de navieras activas validado en develop; consultar PostgreSQL sin snapshots Redis obsoletos y ampliar límite del selector. Sin otros cambios de develop. CI y staging pendientes.
+
 ## [1.13.5] - 2026-12-01
 
 - Production-only backport of hosted exact-image builds, host lease, dedicated runner and end-to-end SLO telemetry. Preserve the master business baseline and all existing production readiness checks. Pending coordinated validation.

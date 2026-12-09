@@ -22,7 +22,9 @@ public sealed class GetCatalogItemsForSelectQueryHandler(
             // Direct SQL warehouse migrations do not invalidate Redis select snapshots.
             && !string.Equals(query.CatalogGroupSlug, "pricing-warehouses", StringComparison.OrdinalIgnoreCase)
             // Country migrations also write directly to PostgreSQL; do not serve an old 3-country cache.
-            && !string.Equals(query.CatalogGroupSlug, "countries", StringComparison.OrdinalIgnoreCase);
+            && !string.Equals(query.CatalogGroupSlug, "countries", StringComparison.OrdinalIgnoreCase)
+            // Pricing must see newly activated carriers, even when a Redis snapshot is stale.
+            && !string.Equals(query.CatalogGroupSlug?.Trim(), "carriers", StringComparison.OrdinalIgnoreCase);
 
         IReadOnlyCollection<CatalogItemSelectDto>? items = null;
 
