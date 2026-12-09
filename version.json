@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "ecosystem": "Dhole",
   "component": "DholeConfigService",
-  "version": "1.14.0",
-  "ecosystemVersion": "3.22.0",
-  "releaseId": "DH-20261208-ORIGIN-FTL-BENTO-3220",
+  "version": "1.14.1",
+  "ecosystemVersion": "3.28.8",
+  "releaseId": "DH-20261209-PRICING-CARRIER-CATALOG-3288",
   "releaseStatus": "candidate-ci-staging-pending",
-  "businessReleaseId": "DH-20261208-ORIGIN-FTL-BENTO-3220"
+  "businessReleaseId": "DH-20261209-PRICING-CARRIER-CATALOG-3288"
 }
