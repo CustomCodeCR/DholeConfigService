@@ -33,7 +33,7 @@ public sealed class CarrierSelectFreshnessTests
         ((StubProxy)(object)cache).Handle = method => throw new InvalidOperationException("Carrier select must not use Redis: " + method.Name);
         var handler = new GetCatalogItemsForSelectQueryHandler(repository, cache);
         var query = new GetCatalogItemsForSelectQuery(null, "carriers", null);
-        Assert.AreEqual(0, (await handler.HandleAsync(query)).Count);
+        Assert.IsEmpty(await handler.HandleAsync(query));
 
         rows = [new("seaboard", "SEABOARD", id, "NAV-2026-012", "seaboard", null, true)];
         canonical = [new(id, groupId, "CAT-2026-0006", "carriers", "NAV-2026-012", "seaboard", "SEABOARD", null, "SEABOARD", null, 12, false, true, DateTime.UtcNow, null)];
@@ -43,6 +43,6 @@ public sealed class CarrierSelectFreshnessTests
 
         rows = [];
         canonical = [];
-        Assert.AreEqual(0, (await handler.HandleAsync(query)).Count);
+        Assert.IsEmpty(await handler.HandleAsync(query));
     }
 }
