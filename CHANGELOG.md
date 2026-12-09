@@ -1,3 +1,7 @@
+## [1.14.1] - 2026-12-09
+
+- PATCH: consultar navieras activas desde PostgreSQL sin reutilizar snapshots Redis obsoletos y ampliar el límite del selector; conserva IDs, contratos REST y eventos existentes. Regresión de alta y baja de naviera. CI/staging pendientes.
+
 ## [1.14.0] - 2026-12-08
 
 - Expose active SRM land-route supplier identities for Operations Origin using its existing read scope; reuse exact route coverage without granting Pricing or supplier administration permissions.
