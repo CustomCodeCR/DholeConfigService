@@ -32,10 +32,8 @@ internal static class SrmSupplierRouteEndpoints
         // Pricing can discover coverage without receiving contacts, fiscal data or banking information.
         routes.MapGet("/pricing-supplier-coverage", PricingCoverage)
             .RequireScope("pricing.cost.view");
-        // Origin only receives the same minimal identities for an explicit land route.
-        routes.MapGet("/operations-road-supplier-coverage",
-            (Guid? originId, Guid? destinationId, ICatalogGroupRepository groups, ServiceDbContext db, CancellationToken ct) =>
-                PricingCoverage("land", originId, destinationId, groups, db, ct))
+        // Origin may nominate an active road supplier before route coverage is configured.
+        routes.MapGet("/operations-road-supplier-coverage", OperationsRoadCoverage)
             .RequireScope("operations.origin.read");
         return routes;
     }
@@ -248,6 +246,45 @@ internal static class SrmSupplierRouteEndpoints
         db.SupplierRoutes.Remove(route);
         await db.SaveChangesAsync(ct);
         return Results.NoContent();
+    }
+
+    internal static bool IsRoadSupplier(string? metadataJson)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(metadataJson ?? "{}");
+            var metadata = document.RootElement;
+            if (metadata.ValueKind != JsonValueKind.Object) return false;
+            static bool IsRoadType(JsonElement value) => value.ValueKind == JsonValueKind.String &&
+                value.GetString()?.Trim().ToLowerInvariant() is "road-transport" or "international-land" or "local-land"
+                    or "road" or "transport" or "transportista" or "transporter" or "road-carrier" or "transportista-terrestre" or "road-legacy";
+            // The current multi-category list is authoritative when present.
+            if (metadata.TryGetProperty("supplierTypes", out var types) && types.ValueKind == JsonValueKind.Array && types.GetArrayLength() > 0)
+                return types.EnumerateArray().Any(IsRoadType);
+            return metadata.TryGetProperty("supplierType", out var type) && IsRoadType(type);
+        }
+        catch (JsonException) { return false; }
+    }
+
+    private static async Task<IResult> OperationsRoadCoverage(
+        Guid? originId, Guid? destinationId, ICatalogGroupRepository groups, ServiceDbContext db, CancellationToken ct)
+    {
+        var group = await groups.GetBySlugAsync("srm-suppliers", ct);
+        if (group is null) return Results.Ok(Array.Empty<object>());
+        var suppliers = await db.CatalogItems.AsNoTracking()
+            .Where(x => x.CatalogGroupId == group.Id && x.IsActive && !x.IsDeleted)
+            .Select(x => new { x.Id, x.Name, x.MetadataJson }).ToListAsync(ct);
+        var matches = originId is Guid from && from != Guid.Empty && destinationId is Guid to && to != Guid.Empty
+            ? await db.SupplierRoutes.AsNoTracking().Where(x => x.TransportMode == "land" &&
+                x.OriginIds.Contains(from) && x.DestinationIds.Contains(to)).ToListAsync(ct)
+            : new List<SupplierRouteRecord>();
+        var routes = matches.GroupBy(x => x.SupplierId).ToDictionary(x => x.Key, x => x.OrderBy(r => r.Id).First());
+        return Results.Ok(suppliers.Where(x => IsRoadSupplier(x.MetadataJson) || routes.ContainsKey(x.Id))
+            .Select(x => { routes.TryGetValue(x.Id, out var route); return new {
+                SupplierId = x.Id, SupplierName = x.Name, RouteId = (Guid?)route?.Id, TransportMode = "land",
+                OriginIds = route?.OriginIds ?? Array.Empty<Guid>(), DestinationIds = route?.DestinationIds ?? Array.Empty<Guid>(),
+                HasRouteCoverage = route is not null }; })
+            .OrderByDescending(x => x.HasRouteCoverage).ThenBy(x => x.SupplierName).ToArray());
     }
 
     private static async Task<IResult> PricingCoverage(

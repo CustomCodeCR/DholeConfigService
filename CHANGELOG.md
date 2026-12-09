@@ -1,3 +1,7 @@
+## [1.14.2] - 2026-12-09
+
+- PATCH: reactivar categoría Transportista terrestre y devolver proveedores SRM activos con categoría terrestre aunque no tengan ruta exacta. Cobertura se informa sin inventarla; Pricing conserva filtro exacto, permisos y contratos existentes. CI/staging pendientes.
+
 ## [1.14.1] - 2026-12-09
 
 - PATCH: consultar navieras activas desde PostgreSQL sin reutilizar snapshots Redis obsoletos y ampliar el límite del selector; conserva IDs, contratos REST y eventos existentes. Regresión de alta y baja de naviera. CI/staging pendientes.
