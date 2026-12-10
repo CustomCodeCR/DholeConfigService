@@ -1,3 +1,7 @@
+## [1.15.0] - 2026-12-10 (candidate)
+
+- MINOR: catálogo marítimo RoRo y Break Bulk sin tamaño. Candidate synchronized with ConfigService 1.14.3 NU1903 security fix; full Pricing/Web/Operations integration and staging remain pending. Do not merge incomplete release.
+
 ## [1.14.3] - 2026-12-10 (candidate)
 
 - PATCH: pin Microsoft.Bcl.Cryptography 10.0.16 in API, Infrastructure, Workers and IntegrationTests (GHSA-jhxf-6qff-p2jg), and Microsoft.AspNetCore.Mvc.Core 2.3.15 in IntegrationTests (GHSA-c35g-x539-955v). Preserve strict NuGet audit and warnings-as-errors. No API or realtime contract changes. CI/staging pending.
