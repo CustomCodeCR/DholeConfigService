@@ -1,3 +1,7 @@
+## [1.15.0] - 2026-12-10 (master candidate)
+
+- Promoción selectiva de RoRo y Break Bulk y corrección NU1903 (#59, #60). CI de candidato y validación funcional pendientes.
+
 ## [1.14.1] - 2026-12-09
 
 - Promoción selectiva del PATCH de navieras activas validado en develop; consultar PostgreSQL sin snapshots Redis obsoletos y ampliar límite del selector. Sin otros cambios de develop. CI y staging pendientes.
