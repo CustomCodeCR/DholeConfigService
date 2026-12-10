@@ -1,3 +1,7 @@
+## [1.15.0] - 2026-12-10 (candidate)
+
+- MINOR: catálogo de equipos marítimos RoRo y Break Bulk, sin tamaño de contenedor. Migración candidata; requiere integración coordinada con Pricing, Web y Operations, CI y staging antes de merge.
+
 ## [1.14.2] - 2026-12-09
 
 - PATCH: reactivar categoría Transportista terrestre y devolver proveedores SRM activos con categoría terrestre aunque no tengan ruta exacta. Cobertura se informa sin inventarla; Pricing conserva filtro exacto, permisos y contratos existentes. CI/staging pendientes.
