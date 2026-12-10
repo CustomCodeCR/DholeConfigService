@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "ecosystem": "Dhole",
   "component": "DholeConfigService",
-  "version": "1.14.2",
-  "ecosystemVersion": "3.29.1",
-  "releaseId": "DH-20261209-SRM-ROAD-CARRIER-3291",
+  "version": "1.14.3",
+  "ecosystemVersion": "3.34.1",
+  "releaseId": "DH-20261210-CONFIG-NU1903-3341",
   "releaseStatus": "candidate-ci-staging-pending",
-  "businessReleaseId": "DH-20261209-SRM-ROAD-CARRIER-3291"
+  "businessReleaseId": "DH-20261210-CONFIG-NU1903-3341"
 }

@@ -1,3 +1,7 @@
+## [1.14.3] - 2026-12-10 (candidate)
+
+- PATCH: pin Microsoft.Bcl.Cryptography 10.0.16 in API, Infrastructure, Workers and IntegrationTests (GHSA-jhxf-6qff-p2jg), and Microsoft.AspNetCore.Mvc.Core 2.3.15 in IntegrationTests (GHSA-c35g-x539-955v). Preserve strict NuGet audit and warnings-as-errors. No API or realtime contract changes. CI/staging pending.
+
 ## [1.14.2] - 2026-12-09
 
 - PATCH: reactivar categoría Transportista terrestre y devolver proveedores SRM activos con categoría terrestre aunque no tengan ruta exacta. Cobertura se informa sin inventarla; Pricing conserva filtro exacto, permisos y contratos existentes. CI/staging pendientes.
