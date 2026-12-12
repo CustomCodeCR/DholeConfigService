@@ -12,8 +12,8 @@ public sealed class GranularCatalogScopeTests
         var type = typeof(CatalogGroupEndpoints).Assembly.GetType("Dhole.Config.Api.Authorization.GranularCatalogScopeNames")!;
         var scopes = type.GetFields(BindingFlags.Public | BindingFlags.Static)
             .Select(field => (string)field.GetRawConstantValue()!).ToArray();
-        Assert.AreEqual(17, scopes.Length);
-        Assert.AreEqual(17, scopes.Distinct(StringComparer.Ordinal).Count());
+        Assert.HasCount(17, scopes);
+        Assert.HasCount(17, scopes.Distinct(StringComparer.Ordinal).ToArray());
         Assert.IsTrue(scopes.All(scope => scope.StartsWith("dhole.config.catalog-", StringComparison.Ordinal)));
     }
 }
