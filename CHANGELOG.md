@@ -1,3 +1,7 @@
+## [2.0.0] - 2026-12-12 (partial candidate; not deployable)
+
+- Segregate 17 previously scoped catalog group and item REST actions; preserve routes and realtime event contracts. Shared authenticated item selects and realtime access remain unchanged pending coordinated default-access migration. Auth grants and Web checks must be integrated together; CI and staging required.
+
 ## [1.15.0] - 2026-12-10 (candidate)
 
 - MINOR: catálogo marítimo RoRo y Break Bulk sin tamaño. Candidate synchronized with ConfigService 1.14.3 NU1903 security fix; full Pricing/Web/Operations integration and staging remain pending. Do not merge incomplete release.
