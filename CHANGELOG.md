@@ -1,3 +1,7 @@
+## [2.1.0] - 2026-12-12 (partial candidate; not deployable)
+
+- Batch 34: require a dedicated Config route inventory machine capability, exact source and destination claims, and reject human sessions, impersonation, legacy and wildcard-only credentials. REST and realtime contracts unchanged; coordinated Gateway deployment required.
+
 ## [2.0.0] - 2026-12-12 (partial candidate; not deployable)
 
 - Assign independent endpoint scopes for Operations destination profile resolution, route location resolution and transition rule reads. Keep explicit case-read and destination-country restrictions, bounded catalog reads, no-store and existing response contracts.
