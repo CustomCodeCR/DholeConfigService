@@ -13,6 +13,12 @@ using Dhole.Config.Persistence.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+// Match the finite ecosystem header budget for granular JWT claims.
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.Limits.MaxRequestHeadersTotalSize = 128 * 1024;
+    options.Limits.Http2.MaxRequestHeaderFieldSize = 128 * 1024;
+});
 
 const string CorsPolicyName = "DholeWebCors";
 
