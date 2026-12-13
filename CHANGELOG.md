@@ -1,3 +1,7 @@
+## [2.1.1] - 2026-12-13 (reconciliation candidate)
+
+- Reconcile master exact-image deployment, lease, protected production branch and SLO telemetry. Keep environment-specific staging, granular catalog and SRM permissions, crypto fixes and existing realtime. Retain master-only release provenance; CI and coordinated staging pending.
+
 ## [2.1.0] - 2026-12-12 (partial candidate; not deployable)
 
 - Batch 34: require a dedicated Config route inventory machine capability, exact source and destination claims, and reject human sessions, impersonation, legacy and wildcard-only credentials. REST and realtime contracts unchanged; coordinated Gateway deployment required.
@@ -37,6 +41,10 @@
 ## [1.14.0] - 2026-12-08
 
 - Expose active SRM land-route supplier identities for Operations Origin using its existing read scope; reuse exact route coverage without granting Pricing or supplier administration permissions.
+
+## [1.13.5] - 2026-12-01
+
+- Production-only backport of hosted exact-image builds, host lease, dedicated runner and end-to-end SLO telemetry. Preserve the master business baseline and all existing production readiness checks. Pending coordinated validation.
 
 ## [1.13.4] - 2026-12-01
 
