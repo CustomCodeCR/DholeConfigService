@@ -47,7 +47,10 @@ public sealed class GranularSrmScopeTests
             ("GET", "/evaluations", "dhole.config.srm.evaluations.view"),
             ("POST", "/evaluations", "dhole.config.srm.evaluations.create"),
             ("GET", "/contracts", "dhole.config.srm.contracts.view"),
-            ("POST", "/contracts", "dhole.config.srm.contracts.create")
+            ("POST", "/contracts", "dhole.config.srm.contracts.create"),
+            ("GET", "/pricing-suppliers", "dhole.config.srm.pricing-suppliers.view"),
+            ("GET", "/pricing-supplier-coverage", "dhole.config.srm.pricing-supplier-coverage.view"),
+            ("GET", "/operations-road-supplier-coverage", "dhole.config.srm.operations-road-supplier-coverage.view")
         })
         {
             var endpoint = endpoints.Single(e => e.RoutePattern.RawText == "/api/config/srm" + path

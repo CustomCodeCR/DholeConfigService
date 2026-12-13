@@ -22,4 +22,7 @@ internal static class GranularSrmScopeNames
     public const string EvaluationsCreate = "dhole.config.srm.evaluations.create";
     public const string ContractsView = "dhole.config.srm.contracts.view";
     public const string ContractsCreate = "dhole.config.srm.contracts.create";
+    public const string PricingSuppliersView = "dhole.config.srm.pricing-suppliers.view";
+    public const string PricingSupplierCoverageView = "dhole.config.srm.pricing-supplier-coverage.view";
+    public const string OperationsRoadSupplierCoverageView = "dhole.config.srm.operations-road-supplier-coverage.view";
 }

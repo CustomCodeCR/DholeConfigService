@@ -42,7 +42,7 @@ public static class SrmCatalogEndpoints
             .RequireScope(GranularSrmScopeNames.SupplierTypesView);
         // Cost editors receive only minimal supplier identities, not contacts or fiscal data.
         route.MapGet("/pricing-suppliers", PricingSupplierOptionsAsync)
-            .RequireScope("pricing.cost.view");
+            .RequireScope(GranularSrmScopeNames.PricingSuppliersView);
         // Read-only discovery of legacy Pricing carrier/agent directories.
         route.MapGet("/legacy-partners", LegacyPartnersAsync)
             .RequireScope(GranularSrmScopeNames.LegacyPartnersView);
