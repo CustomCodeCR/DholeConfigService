@@ -31,7 +31,13 @@ public sealed class GranularSrmScopeTests
             ("GET", "/supplier-types", "dhole.config.srm.supplier-types.view"),
             ("GET", "/legacy-partners", "dhole.config.srm.legacy-partners.view"),
             ("POST", "/legacy-partners/{source}/{legacyId:guid}/import", "dhole.config.srm.legacy-partners.import"),
-            ("GET", "/hacienda/lookup", "dhole.config.srm.hacienda.lookup")
+            ("GET", "/hacienda/lookup", "dhole.config.srm.hacienda.lookup"),
+            ("GET", "/suppliers/{supplierId:guid}/followups", "dhole.config.srm.supplier-followups.view"),
+            ("POST", "/suppliers/{supplierId:guid}/followups", "dhole.config.srm.supplier-followups.create"),
+            ("GET", "/suppliers/{supplierId:guid}/routes", "dhole.config.srm.supplier-routes.view"),
+            ("POST", "/suppliers/{supplierId:guid}/routes", "dhole.config.srm.supplier-routes.create"),
+            ("PUT", "/suppliers/{supplierId:guid}/routes/{routeId:guid}", "dhole.config.srm.supplier-routes.edit"),
+            ("DELETE", "/suppliers/{supplierId:guid}/routes/{routeId:guid}", "dhole.config.srm.supplier-routes.delete")
         })
         {
             var endpoint = endpoints.Single(e => e.RoutePattern.RawText == "/api/config/srm" + path

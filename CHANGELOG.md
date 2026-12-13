@@ -1,5 +1,7 @@
 ## [2.0.0] - 2026-12-12 (partial candidate; not deployable)
 
+- Separate supplier followup read/append and route read/create/edit/delete into six endpoint-specific scopes. Retain immutable followup history, route ownership checks, audit and outbox events; cross-module coverage routes unchanged.
+
 - Separate SRM supplier-type discovery, legacy partner discovery/import and Hacienda lookup into four independently assignable scopes. Preserve catalog data, import idempotency and fiscal lookup contracts; team-derived Operations configuration routes remain pending.
 
 - Add independent shared item-select and realtime owner-ACL scopes. Preserve lookup payloads and existing event contracts; Auth baseline and token renewal required before enforcement.

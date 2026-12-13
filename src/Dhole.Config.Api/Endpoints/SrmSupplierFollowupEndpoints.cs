@@ -17,9 +17,9 @@ internal static class SrmSupplierFollowupEndpoints
     public static RouteGroupBuilder MapSrmSupplierFollowupEndpoints(this RouteGroupBuilder routes)
     {
         routes.MapGet("/suppliers/{supplierId:guid}/followups", Read)
-            .RequireScope("srm.supplier.read");
+            .RequireScope(GranularSrmScopeNames.FollowupsView);
         routes.MapPost("/suppliers/{supplierId:guid}/followups", Add)
-            .RequireScope("srm.supplier.update");
+            .RequireScope(GranularSrmScopeNames.FollowupsCreate);
         return routes;
     }
 
