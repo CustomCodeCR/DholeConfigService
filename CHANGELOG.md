@@ -1,5 +1,7 @@
 ## [2.0.0] - 2026-12-12 (partial candidate; not deployable)
 
+- Separate SRM supplier-type discovery, legacy partner discovery/import and Hacienda lookup into four independently assignable scopes. Preserve catalog data, import idempotency and fiscal lookup contracts; team-derived Operations configuration routes remain pending.
+
 - Add independent shared item-select and realtime owner-ACL scopes. Preserve lookup payloads and existing event contracts; Auth baseline and token renewal required before enforcement.
 
 - Segregate 17 previously scoped catalog group and item REST actions; preserve routes and realtime event contracts. Shared authenticated item selects and realtime access remain unchanged pending coordinated default-access migration. Auth grants and Web checks must be integrated together; CI and staging required.

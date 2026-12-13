@@ -39,17 +39,17 @@ public static class SrmCatalogEndpoints
             .RequireScope("srm.supplier.read");
         route.MapGet("/supplier-types", (IQueryDispatcher queries, CancellationToken ct) =>
             ReadAsync("srm-supplier-types", queries, ct))
-            .RequireScope("srm.supplier.read");
+            .RequireScope(GranularSrmScopeNames.SupplierTypesView);
         // Cost editors receive only minimal supplier identities, not contacts or fiscal data.
         route.MapGet("/pricing-suppliers", PricingSupplierOptionsAsync)
             .RequireScope("pricing.cost.view");
         // Read-only discovery of legacy Pricing carrier/agent directories.
         route.MapGet("/legacy-partners", LegacyPartnersAsync)
-            .RequireScope("srm.supplier.read");
+            .RequireScope(GranularSrmScopeNames.LegacyPartnersView);
         // Non-destructive import with stable origin key; Pricing keeps its old code
         // until a separate contract migration and reconciliation are completed.
         route.MapPost("/legacy-partners/{source}/{legacyId:guid}/import", ImportLegacyAsync)
-            .RequireScope("srm.supplier.create");
+            .RequireScope(GranularSrmScopeNames.LegacyPartnersImport);
         route.MapGet("/evaluations", (IQueryDispatcher queries, CancellationToken ct) =>
             ReadAsync(Evaluations, queries, ct))
             .RequireScope("srm.performance.read");

@@ -20,7 +20,7 @@ internal static class SrmHaciendaEndpoints
 
     public static RouteGroupBuilder MapSrmHaciendaEndpoints(this RouteGroupBuilder routes)
     {
-        routes.MapGet("/hacienda/lookup", Lookup).RequireScope("srm.supplier.read");
+        routes.MapGet("/hacienda/lookup", Lookup).RequireScope(GranularSrmScopeNames.HaciendaLookup);
         return routes;
     }
 

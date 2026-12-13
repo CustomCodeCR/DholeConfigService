@@ -1,0 +1,44 @@
+using CustomCodeFramework.Cqrs.Dispatching;
+using Dhole.Config.Api.Endpoints;
+using Dhole.Config.Application.Abstractions.Repositories;
+using Dhole.Config.Persistence.DbContexts;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Dhole.Config.IntegrationTests;
+
+[TestClass]
+public sealed class GranularSrmScopeTests
+{
+    [TestMethod]
+    public async Task SpecializedSrmEndpointsUseIndependentPolicies()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.Services.AddAuthorization();
+        builder.Services.AddHttpClient();
+        builder.Services.AddMemoryCache();
+        builder.Services.AddScoped<IQueryDispatcher>(_ => throw new InvalidOperationException());
+        builder.Services.AddScoped<ICommandDispatcher>(_ => throw new InvalidOperationException());
+        builder.Services.AddScoped<ICatalogGroupRepository>(_ => throw new InvalidOperationException());
+        builder.Services.AddScoped<ICatalogItemRepository>(_ => throw new InvalidOperationException());
+        builder.Services.AddScoped<ServiceDbContext>(_ => throw new InvalidOperationException());
+        await using var app = builder.Build();
+        app.MapSrmCatalogEndpoints();
+        var endpoints = ((IEndpointRouteBuilder)app).DataSources.SelectMany(s => s.Endpoints).OfType<RouteEndpoint>().ToArray();
+        foreach (var (method, path, scope) in new[] {
+            ("GET", "/supplier-types", "dhole.config.srm.supplier-types.view"),
+            ("GET", "/legacy-partners", "dhole.config.srm.legacy-partners.view"),
+            ("POST", "/legacy-partners/{source}/{legacyId:guid}/import", "dhole.config.srm.legacy-partners.import"),
+            ("GET", "/hacienda/lookup", "dhole.config.srm.hacienda.lookup")
+        })
+        {
+            var endpoint = endpoints.Single(e => e.RoutePattern.RawText == "/api/config/srm" + path
+                && e.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods.Contains(method));
+            CollectionAssert.AreEquivalent(new[] { "Scope:" + scope },
+                endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Select(x => x.Policy).Where(x => x is not null).ToArray());
+            Assert.IsNull(endpoint.Metadata.GetMetadata<IAllowAnonymous>());
+        }
+    }
+}
