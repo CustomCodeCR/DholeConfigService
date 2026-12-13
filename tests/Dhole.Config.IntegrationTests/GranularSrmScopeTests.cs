@@ -37,7 +37,17 @@ public sealed class GranularSrmScopeTests
             ("GET", "/suppliers/{supplierId:guid}/routes", "dhole.config.srm.supplier-routes.view"),
             ("POST", "/suppliers/{supplierId:guid}/routes", "dhole.config.srm.supplier-routes.create"),
             ("PUT", "/suppliers/{supplierId:guid}/routes/{routeId:guid}", "dhole.config.srm.supplier-routes.edit"),
-            ("DELETE", "/suppliers/{supplierId:guid}/routes/{routeId:guid}", "dhole.config.srm.supplier-routes.delete")
+            ("DELETE", "/suppliers/{supplierId:guid}/routes/{routeId:guid}", "dhole.config.srm.supplier-routes.delete"),
+            ("GET", "/suppliers", "dhole.config.srm.suppliers.view"),
+            ("POST", "/suppliers", "dhole.config.srm.suppliers.create"),
+            ("PUT", "/suppliers/{supplierId:guid}", "dhole.config.srm.suppliers.edit"),
+            ("DELETE", "/suppliers/{supplierId:guid}", "dhole.config.srm.suppliers.delete"),
+            ("GET", "/suppliers/{supplierId:guid}/bank-accounts", "dhole.config.srm.supplier-bank-accounts.view"),
+            ("PUT", "/suppliers/{supplierId:guid}/bank-accounts", "dhole.config.srm.supplier-bank-accounts.edit"),
+            ("GET", "/evaluations", "dhole.config.srm.evaluations.view"),
+            ("POST", "/evaluations", "dhole.config.srm.evaluations.create"),
+            ("GET", "/contracts", "dhole.config.srm.contracts.view"),
+            ("POST", "/contracts", "dhole.config.srm.contracts.create")
         })
         {
             var endpoint = endpoints.Single(e => e.RoutePattern.RawText == "/api/config/srm" + path

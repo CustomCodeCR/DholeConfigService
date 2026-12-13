@@ -1,5 +1,7 @@
 ## [2.0.0] - 2026-12-12 (partial candidate; not deployable)
 
+- Standardize ten supplier CRUD, bank-account view/replace, evaluation and contract policies as distinct Config-owned SRM endpoint scopes. Preserve finance encryption, no-store, dependency checks, archive semantics, and existing outbox contracts; no new privileges or endpoints.
+
 - Separate supplier followup read/append and route read/create/edit/delete into six endpoint-specific scopes. Retain immutable followup history, route ownership checks, audit and outbox events; cross-module coverage routes unchanged.
 
 - Separate SRM supplier-type discovery, legacy partner discovery/import and Hacienda lookup into four independently assignable scopes. Preserve catalog data, import idempotency and fiscal lookup contracts; team-derived Operations configuration routes remain pending.

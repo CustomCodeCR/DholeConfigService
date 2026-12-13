@@ -35,9 +35,9 @@ internal static class SrmSupplierBankEndpoints
     public static RouteGroupBuilder MapSrmSupplierBankEndpoints(this RouteGroupBuilder routes)
     {
         routes.MapGet("/suppliers/{supplierId:guid}/bank-accounts", Read)
-            .RequireScope("srm.supplier.bank.read");
+            .RequireScope(GranularSrmScopeNames.BankAccountsView);
         routes.MapPut("/suppliers/{supplierId:guid}/bank-accounts", Save)
-            .RequireScope("srm.supplier.bank.manage");
+            .RequireScope(GranularSrmScopeNames.BankAccountsEdit);
         return routes;
     }
 
