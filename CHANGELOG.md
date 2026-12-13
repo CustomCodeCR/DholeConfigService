@@ -1,5 +1,7 @@
 ## [2.0.0] - 2026-12-12 (partial candidate; not deployable)
 
+- Assign independent endpoint scopes for Operations destination profile resolution, route location resolution and transition rule reads. Keep explicit case-read and destination-country restrictions, bounded catalog reads, no-store and existing response contracts.
+
 - Separate three cross-module SRM supplier discovery and coverage queries into individual read scopes; retain minimal projections and existing REST contracts without exposing administrative or bank data.
 
 - Standardize ten supplier CRUD, bank-account view/replace, evaluation and contract policies as distinct Config-owned SRM endpoint scopes. Preserve finance encryption, no-store, dependency checks, archive semantics, and existing outbox contracts; no new privileges or endpoints.

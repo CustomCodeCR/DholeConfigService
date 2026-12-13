@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Dhole.Config.Api.Authorization;
 using Dhole.Config.Persistence.DbContexts;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,7 +20,7 @@ public static class OperationsRouteLocationEndpoints
             var scopes = http.User.Claims.Where(c => c.Type is "scope" or "scp" or "scopes")
                 .SelectMany(c => c.Value.Split([' ', ',', ';'], StringSplitOptions.RemoveEmptyEntries))
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            if (!scopes.Contains("operations.case.read") || !scopes.Contains("operations.itinerary.configure"))
+            if (!scopes.Contains("operations.case.read") || !scopes.Contains(GranularOperationsConfigScopeNames.RouteLocationsResolve))
                 return Results.StatusCode(403);
             if (input.Ids is null || input.Ids.Length is < 1 or > 41 ||
                 input.Ids.Contains(Guid.Empty) || input.Ids.Distinct().Count() != input.Ids.Length)
@@ -41,7 +42,7 @@ public static class OperationsRouteLocationEndpoints
                 return Results.Conflict(new { code = "OPERATIONS_ROUTE_LOCATION_UNVERIFIED" });
             http.Response.Headers.CacheControl = "private, no-store";
             return Results.Ok(locations);
-        }).RequireAuthorization();
+        }).RequireAuthorization().RequireScope(GranularOperationsConfigScopeNames.RouteLocationsResolve);
         return app;
     }
 

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Dhole.Config.Api.Authorization;
 using Dhole.Config.Persistence.DbContexts;
 using Microsoft.EntityFrameworkCore;
 
@@ -26,7 +27,7 @@ public static class OperationsDestinationProfileEndpoints
             var scopes = http.User.Claims.Where(c => c.Type is "scope" or "scp" or "scopes")
                 .SelectMany(c => c.Value.Split([' ', ',', ';'], StringSplitOptions.RemoveEmptyEntries))
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            if (!scopes.Contains("operations.case.read") || !scopes.Contains("operations.destination.read"))
+            if (!scopes.Contains("operations.case.read") || !scopes.Contains(GranularOperationsConfigScopeNames.DestinationProfilesResolve))
                 return Results.StatusCode(403);
             if (input.Selections is null || input.Selections.Length is < 1 or > 20 ||
                 input.Selections.Any(x => x is null || !ValidSelection(x)) ||
@@ -50,7 +51,7 @@ public static class OperationsDestinationProfileEndpoints
             }
             http.Response.Headers.CacheControl = "private, no-store";
             return Results.Ok(input.Selections.Select(x => Resolve(x, profiles)));
-        }).RequireAuthorization();
+        }).RequireAuthorization().RequireScope(GranularOperationsConfigScopeNames.DestinationProfilesResolve);
         return app;
     }
 
