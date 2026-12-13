@@ -53,8 +53,7 @@ public static class CatalogItemEndpoints
             )
             .RequireScope(GranularCatalogScopeNames.ItemsView);
 
-        // Select catalogs are reference data used by authenticated modules such as Pricing.
-        // They must not require Config administration permissions.
+        // Shared reference data has its own revocable scope, not Config administration rights.
         group.MapGet(
             "/select",
             async (
@@ -74,11 +73,11 @@ public static class CatalogItemEndpoints
                     ApiResponse<IReadOnlyCollection<CatalogItemSelectDto>>.Ok(result)
                 );
             }
-        );
+        ).RequireScope(GranularCatalogScopeNames.ItemsSelect);
 
-        // Authorization mirrors /select: authenticated users may refresh catalog options.
-        // No catalog data is returned to the realtime owner-ACL check.
-        group.MapGet("/realtime-access", () => Results.Ok());
+        // Independent owner ACL for the metadata-free realtime signal.
+        group.MapGet("/realtime-access", () => Results.Ok())
+            .RequireScope(GranularCatalogScopeNames.ItemsRealtimeAccess);
 
         group
             .MapGet(

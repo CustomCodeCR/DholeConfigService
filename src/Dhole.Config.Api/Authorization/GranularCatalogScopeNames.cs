@@ -9,6 +9,8 @@ internal static class GranularCatalogScopeNames
     public const string GroupsEdit = "dhole.config.catalog-groups.edit";
     public const string GroupsSetActive = "dhole.config.catalog-groups.set-active";
     public const string GroupsDelete = "dhole.config.catalog-groups.delete";
+    public const string ItemsSelect = "dhole.config.catalog-items.select";
+    public const string ItemsRealtimeAccess = "dhole.config.catalog-items.realtime-access";
     public const string ItemsView = "dhole.config.catalog-items.view";
     public const string ItemsViewByGroup = "dhole.config.catalog-items.view-by-group";
     public const string ItemsViewDetail = "dhole.config.catalog-items.view-detail";
