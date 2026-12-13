@@ -1,3 +1,27 @@
+## [2.1.1] - 2026-12-13 (reconciliation candidate)
+
+- Reconcile master exact-image deployment, lease, protected production branch and SLO telemetry. Keep environment-specific staging, granular catalog and SRM permissions, crypto fixes and existing realtime. Retain master-only release provenance; CI and coordinated staging pending.
+
+## [2.1.0] - 2026-12-12 (partial candidate; not deployable)
+
+- Batch 34: require a dedicated Config route inventory machine capability, exact source and destination claims, and reject human sessions, impersonation, legacy and wildcard-only credentials. REST and realtime contracts unchanged; coordinated Gateway deployment required.
+
+## [2.0.0] - 2026-12-12 (partial candidate; not deployable)
+
+- Assign independent endpoint scopes for Operations destination profile resolution, route location resolution and transition rule reads. Keep explicit case-read and destination-country restrictions, bounded catalog reads, no-store and existing response contracts.
+
+- Separate three cross-module SRM supplier discovery and coverage queries into individual read scopes; retain minimal projections and existing REST contracts without exposing administrative or bank data.
+
+- Standardize ten supplier CRUD, bank-account view/replace, evaluation and contract policies as distinct Config-owned SRM endpoint scopes. Preserve finance encryption, no-store, dependency checks, archive semantics, and existing outbox contracts; no new privileges or endpoints.
+
+- Separate supplier followup read/append and route read/create/edit/delete into six endpoint-specific scopes. Retain immutable followup history, route ownership checks, audit and outbox events; cross-module coverage routes unchanged.
+
+- Separate SRM supplier-type discovery, legacy partner discovery/import and Hacienda lookup into four independently assignable scopes. Preserve catalog data, import idempotency and fiscal lookup contracts; team-derived Operations configuration routes remain pending.
+
+- Add independent shared item-select and realtime owner-ACL scopes. Preserve lookup payloads and existing event contracts; Auth baseline and token renewal required before enforcement.
+
+- Segregate 17 previously scoped catalog group and item REST actions; preserve routes and realtime event contracts. Shared authenticated item selects and realtime access remain unchanged pending coordinated default-access migration. Auth grants and Web checks must be integrated together; CI and staging required.
+
 ## [1.15.0] - 2026-12-10 (candidate)
 
 - MINOR: catálogo marítimo RoRo y Break Bulk sin tamaño. Candidate synchronized with ConfigService 1.14.3 NU1903 security fix; full Pricing/Web/Operations integration and staging remain pending. Do not merge incomplete release.
@@ -17,6 +41,10 @@
 ## [1.14.0] - 2026-12-08
 
 - Expose active SRM land-route supplier identities for Operations Origin using its existing read scope; reuse exact route coverage without granting Pricing or supplier administration permissions.
+
+## [1.13.5] - 2026-12-01
+
+- Production-only backport of hosted exact-image builds, host lease, dedicated runner and end-to-end SLO telemetry. Preserve the master business baseline and all existing production readiness checks. Pending coordinated validation.
 
 ## [1.13.4] - 2026-12-01
 

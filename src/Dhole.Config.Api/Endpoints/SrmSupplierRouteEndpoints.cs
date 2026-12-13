@@ -21,20 +21,20 @@ internal static class SrmSupplierRouteEndpoints
     public static RouteGroupBuilder MapSrmSupplierRouteEndpoints(this RouteGroupBuilder routes)
     {
         routes.MapGet("/suppliers/{supplierId:guid}/routes", Read)
-            .RequireScope("srm.supplier.read");
+            .RequireScope(GranularSrmScopeNames.RoutesView);
         routes.MapPost("/suppliers/{supplierId:guid}/routes", Create)
-            .RequireScope("srm.supplier.update");
+            .RequireScope(GranularSrmScopeNames.RoutesCreate);
         routes.MapPut("/suppliers/{supplierId:guid}/routes/{routeId:guid}", Update)
-            .RequireScope("srm.supplier.update");
+            .RequireScope(GranularSrmScopeNames.RoutesEdit);
         routes.MapDelete("/suppliers/{supplierId:guid}/routes/{routeId:guid}", Delete)
-            .RequireScope("srm.supplier.update");
+            .RequireScope(GranularSrmScopeNames.RoutesDelete);
 
         // Pricing can discover coverage without receiving contacts, fiscal data or banking information.
         routes.MapGet("/pricing-supplier-coverage", PricingCoverage)
-            .RequireScope("pricing.cost.view");
+            .RequireScope(GranularSrmScopeNames.PricingSupplierCoverageView);
         // Origin may nominate an active road supplier before route coverage is configured.
         routes.MapGet("/operations-road-supplier-coverage", OperationsRoadCoverage)
-            .RequireScope("operations.origin.read");
+            .RequireScope(GranularSrmScopeNames.OperationsRoadSupplierCoverageView);
         return routes;
     }
 

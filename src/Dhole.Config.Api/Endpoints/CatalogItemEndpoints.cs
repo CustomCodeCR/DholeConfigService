@@ -51,10 +51,9 @@ public static class CatalogItemEndpoints
                     return EndpointResults.FromPaged(result);
                 }
             )
-            .RequireScope(ConfigScopeNames.CatalogItemsView);
+            .RequireScope(GranularCatalogScopeNames.ItemsView);
 
-        // Select catalogs are reference data used by authenticated modules such as Pricing.
-        // They must not require Config administration permissions.
+        // Shared reference data has its own revocable scope, not Config administration rights.
         group.MapGet(
             "/select",
             async (
@@ -74,11 +73,11 @@ public static class CatalogItemEndpoints
                     ApiResponse<IReadOnlyCollection<CatalogItemSelectDto>>.Ok(result)
                 );
             }
-        );
+        ).RequireScope(GranularCatalogScopeNames.ItemsSelect);
 
-        // Authorization mirrors /select: authenticated users may refresh catalog options.
-        // No catalog data is returned to the realtime owner-ACL check.
-        group.MapGet("/realtime-access", () => Results.Ok());
+        // Independent owner ACL for the metadata-free realtime signal.
+        group.MapGet("/realtime-access", () => Results.Ok())
+            .RequireScope(GranularCatalogScopeNames.ItemsRealtimeAccess);
 
         group
             .MapGet(
@@ -97,7 +96,7 @@ public static class CatalogItemEndpoints
                     return Results.Ok(ApiResponse<IReadOnlyCollection<CatalogItemDto>>.Ok(result));
                 }
             )
-            .RequireScope(ConfigScopeNames.CatalogItemsView);
+            .RequireScope(GranularCatalogScopeNames.ItemsViewByGroup);
 
         group
             .MapGet(
@@ -117,7 +116,7 @@ public static class CatalogItemEndpoints
                     return EndpointResults.FromResult(result, httpContext);
                 }
             )
-            .RequireScope(ConfigScopeNames.CatalogItemsView);
+            .RequireScope(GranularCatalogScopeNames.ItemsViewDetail);
 
         group
             .MapGet(
@@ -138,7 +137,7 @@ public static class CatalogItemEndpoints
                     return EndpointResults.FromResult(result, httpContext);
                 }
             )
-            .RequireScope(ConfigScopeNames.CatalogItemsValidate);
+            .RequireScope(GranularCatalogScopeNames.ItemsValidate);
 
         group
             .MapPost(
@@ -168,7 +167,7 @@ public static class CatalogItemEndpoints
                     return EndpointResults.FromResult(result, httpContext);
                 }
             )
-            .RequireScope(ConfigScopeNames.CatalogItemsCreate);
+            .RequireScope(GranularCatalogScopeNames.ItemsCreate);
 
         group
             .MapPost(
@@ -199,7 +198,7 @@ public static class CatalogItemEndpoints
                     return EndpointResults.FromResult(result, httpContext);
                 }
             )
-            .RequireScope(ConfigScopeNames.CatalogItemsCreate);
+            .RequireScope(GranularCatalogScopeNames.ItemsCreateForGroup);
 
         group
             .MapPut(
@@ -228,7 +227,7 @@ public static class CatalogItemEndpoints
                     return EndpointResults.FromResult(result, httpContext);
                 }
             )
-            .RequireScope(ConfigScopeNames.CatalogItemsUpdate);
+            .RequireScope(GranularCatalogScopeNames.ItemsEdit);
 
         group
             .MapPatch(
@@ -253,7 +252,7 @@ public static class CatalogItemEndpoints
                     return EndpointResults.FromResult(result, httpContext);
                 }
             )
-            .RequireScope(ConfigScopeNames.CatalogItemsSetActive);
+            .RequireScope(GranularCatalogScopeNames.ItemsSetActive);
 
         group
             .MapPatch(
@@ -278,7 +277,7 @@ public static class CatalogItemEndpoints
                     return EndpointResults.FromResult(result, httpContext);
                 }
             )
-            .RequireScope(ConfigScopeNames.CatalogItemsChangeSortOrder);
+            .RequireScope(GranularCatalogScopeNames.ItemsChangeSortOrder);
 
         group
             .MapDelete(
@@ -298,7 +297,7 @@ public static class CatalogItemEndpoints
                     return EndpointResults.FromResult(result, httpContext);
                 }
             )
-            .RequireScope(ConfigScopeNames.CatalogItemsDelete);
+            .RequireScope(GranularCatalogScopeNames.ItemsDelete);
 
         return app;
     }

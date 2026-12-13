@@ -1,3 +1,4 @@
+using Dhole.Config.Api.Authorization;
 using Dhole.Config.Persistence.DbContexts;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,7 +17,7 @@ public static class OperationsTransitionRuleEndpoints
             var scopes = http.User.Claims.Where(c => c.Type is "scope" or "scp" or "scopes")
                 .SelectMany(c => c.Value.Split([' ', ',', ';'], StringSplitOptions.RemoveEmptyEntries))
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            if (!scopes.Contains("operations.case.read") || !scopes.Contains("operations.origin.read"))
+            if (!scopes.Contains("operations.case.read") || !scopes.Contains(GranularOperationsConfigScopeNames.TransitionRulesView))
                 return Results.StatusCode(403);
             var rows = await db.CatalogItems.AsNoTracking()
                 .Where(i => !i.IsDeleted && i.IsActive && !i.CatalogGroup.IsDeleted &&
@@ -26,7 +27,7 @@ public static class OperationsTransitionRuleEndpoints
             if (rows.Length > 200) return Results.Conflict(new { code = "OPERATIONS_TRANSITION_RULE_LIMIT" });
             http.Response.Headers.CacheControl = "private, no-store";
             return Results.Ok(rows);
-        }).RequireAuthorization();
+        }).RequireAuthorization().RequireScope(GranularOperationsConfigScopeNames.TransitionRulesView);
         return app;
     }
 }
