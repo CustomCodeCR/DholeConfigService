@@ -1,3 +1,7 @@
+## [2.1.5] - 2026-12-14
+
+- Repair legacy POD country metadata from unanimous active SD catalog evidence, preserving identities and explicit metadata. Restore the verified San Jose POD only if no historical entry exists and both original source identities agree. Clear POD cache after migration; add PostgreSQL regression tests.
+
 ## [2.1.4] - 2026-12-14
 
 - Recover historical route references only against a unique active catalog identity with explicit country and terminal metadata, and report unresolved IDs without guessing. Preserve existing read scopes and legacy resolver contract.
