@@ -1,3 +1,7 @@
+## [2.1.4] - 2026-12-14
+
+- Recover historical route references only against a unique active catalog identity with explicit country and terminal metadata, and report unresolved IDs without guessing. Preserve existing read scopes and legacy resolver contract.
+
 ## [2.1.3] - 2026-12-14
 
 - Add functional worker readiness from real outbox and Redis consumer processing cycles and existing native health checks; publish a bounded local snapshot without exposing network ports. CI and staging pending.
