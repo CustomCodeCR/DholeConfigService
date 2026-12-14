@@ -1,3 +1,7 @@
+## [2.1.3] - 2026-12-14
+
+- Add functional worker readiness from real outbox and Redis consumer processing cycles and existing native health checks; publish a bounded local snapshot without exposing network ports. CI and staging pending.
+
 ## [2.1.2] - 2026-12-13
 
 - Align HTTP/1 and HTTP/2 request header limits with the bounded 128 KiB granular JWT budget used by Gateway and Auth. Retain all existing authorization, realtime and request body limits. CI/staging pending.
