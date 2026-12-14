@@ -2,6 +2,7 @@ using Dhole.Config.Api.Endpoints;
 using Dhole.Config.Persistence.DbContexts;
 using Dhole.Config.Persistence.Migrations;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Dhole.Config.IntegrationTests;
 
@@ -65,8 +66,12 @@ public sealed class PodLocationMetadataMigrationTests
         var cyName = "Port " + suffix;
         await Add("pol", cyName, cr);
         var cyPod = await Add("pod", cyName, """{"terminalType":"CY"}""");
-        await db.Database.ExecuteSqlRawAsync(RepairLegacyPodLocationMetadata.RepairSql);
-        await db.Database.ExecuteSqlRawAsync(RepairLegacyPodLocationMetadata.RepairSql);
+        // Execute the exact migration SQL without EF composite-format processing of JSON and regex braces.
+        await using var command = db.Database.GetDbConnection().CreateCommand();
+        command.Transaction = tx.GetDbTransaction();
+        command.CommandText = RepairLegacyPodLocationMetadata.RepairSql;
+        await command.ExecuteNonQueryAsync();
+        await command.ExecuteNonQueryAsync();
         async Task<string?> Metadata(Guid id) => await db.CatalogItems.AsNoTracking()
             .Where(i => i.Id == id).Select(i => i.MetadataJson).SingleAsync();
         var result = OperationsRouteLocationEndpoints.ReadLocation(target, accent, await Metadata(target));
