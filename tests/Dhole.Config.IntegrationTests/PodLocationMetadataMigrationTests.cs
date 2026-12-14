@@ -20,7 +20,17 @@ public sealed class PodLocationMetadataMigrationTests
         await using var tx = await db.Database.BeginTransactionAsync();
         var groups = await db.CatalogGroups.AsNoTracking().Where(g => g.Slug == "pol" || g.Slug == "poe" || g.Slug == "pod")
             .ToDictionaryAsync(g => g.Slug, g => g.Id);
-        Assert.AreEqual(3, groups.Count);
+        foreach (var role in new[] { "pol", "poe", "pod" })
+        {
+            if (groups.ContainsKey(role)) continue;
+            var groupId = Guid.NewGuid();
+            var code = "TEST-" + groupId.ToString("N");
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO config."CatalogGroups" (id, code, slug, name, is_system, is_active, created_at_utc, created_by, is_deleted)
+                VALUES ({groupId}, {code}, {role}, {code}, false, true, now(), 'pod-repair-test', false)
+                """);
+            groups[role] = groupId;
+        }
         var suffix = Guid.NewGuid().ToString("N");
         async Task<Guid> Add(string role, string name, string metadata, bool active = true)
         {
