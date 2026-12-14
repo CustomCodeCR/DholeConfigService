@@ -6,6 +6,23 @@ namespace Dhole.Config.IntegrationTests;
 public sealed class OperationsRouteLocationMetadataTests
 {
     [TestMethod]
+    public void HistoricalReferenceRecoversOnlyUniqueActiveCatalogIdentity()
+    {
+        var oldId = Guid.NewGuid();
+        var canonical = Guid.NewGuid();
+        var anchor = new OperationsRouteLocationEndpoints.RouteAnchor(oldId, "poe", "Balboa, Panamá", "PA");
+        var location = new OperationsRouteLocationEndpoints.Location(canonical, "Balboa, Panama", "PA", "CY");
+        var candidate = new OperationsRouteLocationEndpoints.Candidate("poe", "Balboa, Panama", null, location);
+        var recovered = OperationsRouteLocationEndpoints.Recover(anchor, [candidate]);
+        Assert.IsNotNull(recovered);
+        Assert.AreEqual(oldId, recovered.Id);
+        Assert.AreEqual(canonical, recovered.CanonicalId);
+        Assert.IsNull(OperationsRouteLocationEndpoints.Recover(anchor, [candidate with { Role = "pol" }]));
+        Assert.IsNull(OperationsRouteLocationEndpoints.Recover(anchor, [candidate, candidate with { Location = location with { Id = Guid.NewGuid() } }]));
+        Assert.IsNull(OperationsRouteLocationEndpoints.Recover(anchor, [candidate with { Location = location with { CountryCode = "CR" } }]));
+    }
+
+    [TestMethod]
     public void CountryAndTerminalComeFromExplicitMetadataNotLabel()
     {
         var id = Guid.NewGuid();
