@@ -74,7 +74,7 @@ public sealed class PodLocationMetadataMigrationTests
         Assert.AreEqual(target, result.Id);
         Assert.AreEqual("CR", result.CountryCode);
         Assert.AreEqual("SD", result.TerminalType);
-        Assert.IsTrue((await Metadata(target))!.Contains("retained"));
+        Assert.Contains("retained", (await Metadata(target))!);
         Assert.AreEqual("PA", OperationsRouteLocationEndpoints.ReadLocation(explicitPod, explicitName, await Metadata(explicitPod))!.CountryCode);
         Assert.IsNull(OperationsRouteLocationEndpoints.ReadLocation(conflictPod, conflictName, await Metadata(conflictPod)));
         Assert.IsNull(OperationsRouteLocationEndpoints.ReadLocation(archivedPod, archivedName, await Metadata(archivedPod)));
