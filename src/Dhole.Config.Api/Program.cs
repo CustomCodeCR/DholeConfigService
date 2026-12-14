@@ -121,6 +121,7 @@ using (var scope = app.Services.CreateScope())
                  "currencies",
                  "pol",
                  "poe",
+                 "pod",
                  "land-equipment-types",
                  "land-equipment-sizes",
                  "land-equipment-kinds",
