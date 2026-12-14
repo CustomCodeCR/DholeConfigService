@@ -67,18 +67,7 @@ public sealed class RepairLegacyPodLocationMetadata : Migration
                 WHERE sg.slug IN ('pol','poe','pod') AND sg.is_active AND NOT sg.is_deleted
                   AND s.is_active AND NOT s.is_deleted
                   AND upper(btrim(s.metadata_json->>'terminalType')) = 'SD'
-                  AND upper(btrim(s.metadata_json->>'countryCode')) ~ '^[A-Z]{2}
-                AND (regexp_replace(translate(upper(btrim(p.name)), 'ÁÉÍÓÚÜÑ', 'AEIOUUN'), '[^A-Z0-9]+', '', 'g') = 'SANJOSECOSTARICA'
-                  OR upper(p.code) = 'SD_SAN_JOSE_COSTA_RICA' OR lower(p.slug) = 'san-jose-costa-rica'))
-        ON CONFLICT DO NOTHING;
-        """;
-
-    protected override void Up(MigrationBuilder migrationBuilder) => migrationBuilder.Sql(RepairSql);
-
-    // Non-destructive rollback: do not remove verified metadata or referenced IDs.
-    protected override void Down(MigrationBuilder migrationBuilder) { }
-}
-
+                  AND upper(btrim(s.metadata_json->>'countryCode')) ~ '^[A-Z]{2}$'
                   AND upper(btrim(s.metadata_json->>'countryCode')) <> 'CR'
                   AND regexp_replace(translate(upper(btrim(s.name)), 'ÁÉÍÓÚÜÑ', 'AEIOUUN'), '[^A-Z0-9]+', '', 'g') = 'SANJOSECOSTARICA')
           AND NOT EXISTS (SELECT 1 FROM config."CatalogItems" p WHERE p.catalog_group_id = g.id
