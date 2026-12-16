@@ -1,3 +1,7 @@
+## [2.1.6] - 2026-12-15
+
+- Align component and native build metadata with coordinated Dhole 7.9.5 recovery; preserve existing application behavior and require CI/staging before production promotion.
+
 ## [2.1.5] - 2026-12-14
 
 - Repair legacy POD country metadata from unanimous active SD catalog evidence, preserving identities and explicit metadata. Restore the verified San Jose POD only if no historical entry exists and both original source identities agree. Clear POD cache after migration; add PostgreSQL regression tests.
