@@ -34,6 +34,9 @@ builder.Services.AddPersistence(builder.Configuration);
 
 builder.Services.AddConfigWorker(builder.Configuration);
 
+Dhole.WorkerHealth.WorkerReadiness.Install(builder.Services, "config-workers");
+Dhole.WorkerHealth.OutboxReadiness.Install(builder.Services, builder.Configuration);
+Dhole.WorkerHealth.StreamReadiness.Install(builder.Services, builder.Configuration);
 var host = builder.Build();
 
 await host.RunAsync();

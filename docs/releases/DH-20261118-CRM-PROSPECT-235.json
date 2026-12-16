@@ -15,5 +15,5 @@
     "staging": "pending",
     "production": "not-authorized"
   },
-  "candidateBranch": "feature/DH-20261118-CRM-PROSPECT-235-config-master"
+  "candidateBranch": "feature/DH-20261118-CRM-PROSPECT-235-config-develop"
 }

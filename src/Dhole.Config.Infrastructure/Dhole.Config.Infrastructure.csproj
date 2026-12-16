@@ -15,6 +15,7 @@
     <PackageReference Include="Microsoft.AspNetCore.WebUtilities" Version="2.3.14" />
 
     <PackageReference Include="CustomCodeFramework.Core" Version="0.2.0" />
+    <!-- Patched crypto dependencies are declared once above. -->
     <PackageReference Include="CustomCodeFramework.Messaging" Version="0.2.0" />
     <PackageReference Include="CustomCodeFramework.Auth" Version="0.2.0" />
     <PackageReference Include="CustomCodeFramework.Auth.Redis" Version="0.2.0" />

@@ -9,7 +9,7 @@
   "relatedComponents": [
     {
       "component": "DholeWeb",
-      "previousVersion": "1.80.0",
+      "previousVersion": "1.80.3",
       "version": "1.81.0"
     },
     {
@@ -37,5 +37,5 @@
     "staging": "pending",
     "production": "not-approved"
   },
-  "releaseBranch": "feature/DH-20261118-SRM-ROUTES-225-master"
+  "releaseBranch": "feature/DH-20261118-SRM-ROUTES-225-develop"
 }

@@ -46,7 +46,7 @@ public static class CatalogGroupEndpoints
                     return EndpointResults.FromPaged(result);
                 }
             )
-            .RequireScope(ConfigScopeNames.CatalogGroupsView);
+            .RequireScope(GranularCatalogScopeNames.GroupsView);
 
         group
             .MapGet(
@@ -67,7 +67,7 @@ public static class CatalogGroupEndpoints
                     );
                 }
             )
-            .RequireScope(ConfigScopeNames.CatalogSelectsView);
+            .RequireScope(GranularCatalogScopeNames.GroupsSelect);
 
         group
             .MapGet(
@@ -87,7 +87,7 @@ public static class CatalogGroupEndpoints
                     return EndpointResults.FromResult(result, httpContext);
                 }
             )
-            .RequireScope(ConfigScopeNames.CatalogGroupsView);
+            .RequireScope(GranularCatalogScopeNames.GroupsViewDetail);
 
         group
             .MapPost(
@@ -114,7 +114,7 @@ public static class CatalogGroupEndpoints
                     return EndpointResults.FromResult(result, httpContext);
                 }
             )
-            .RequireScope(ConfigScopeNames.CatalogGroupsCreate);
+            .RequireScope(GranularCatalogScopeNames.GroupsCreate);
 
         group
             .MapPut(
@@ -141,7 +141,7 @@ public static class CatalogGroupEndpoints
                     return EndpointResults.FromResult(result, httpContext);
                 }
             )
-            .RequireScope(ConfigScopeNames.CatalogGroupsUpdate);
+            .RequireScope(GranularCatalogScopeNames.GroupsEdit);
 
         group
             .MapPatch(
@@ -166,7 +166,7 @@ public static class CatalogGroupEndpoints
                     return EndpointResults.FromResult(result, httpContext);
                 }
             )
-            .RequireScope(ConfigScopeNames.CatalogGroupsSetActive);
+            .RequireScope(GranularCatalogScopeNames.GroupsSetActive);
 
         group
             .MapDelete(
@@ -189,7 +189,7 @@ public static class CatalogGroupEndpoints
                     return EndpointResults.FromResult(result, httpContext);
                 }
             )
-            .RequireScope(ConfigScopeNames.CatalogGroupsDelete);
+            .RequireScope(GranularCatalogScopeNames.GroupsDelete);
 
         return app;
     }

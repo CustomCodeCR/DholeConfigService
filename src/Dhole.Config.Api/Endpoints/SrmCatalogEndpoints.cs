@@ -36,54 +36,54 @@ public static class SrmCatalogEndpoints
 
         route.MapGet("/suppliers", (IQueryDispatcher queries, CancellationToken ct) =>
             ReadAsync(Suppliers, queries, ct))
-            .RequireScope("srm.supplier.read");
+            .RequireScope(GranularSrmScopeNames.SuppliersView);
         route.MapGet("/supplier-types", (IQueryDispatcher queries, CancellationToken ct) =>
             ReadAsync("srm-supplier-types", queries, ct))
-            .RequireScope("srm.supplier.read");
+            .RequireScope(GranularSrmScopeNames.SupplierTypesView);
         // Cost editors receive only minimal supplier identities, not contacts or fiscal data.
         route.MapGet("/pricing-suppliers", PricingSupplierOptionsAsync)
-            .RequireScope("pricing.cost.view");
+            .RequireScope(GranularSrmScopeNames.PricingSuppliersView);
         // Read-only discovery of legacy Pricing carrier/agent directories.
         route.MapGet("/legacy-partners", LegacyPartnersAsync)
-            .RequireScope("srm.supplier.read");
+            .RequireScope(GranularSrmScopeNames.LegacyPartnersView);
         // Non-destructive import with stable origin key; Pricing keeps its old code
         // until a separate contract migration and reconciliation are completed.
         route.MapPost("/legacy-partners/{source}/{legacyId:guid}/import", ImportLegacyAsync)
-            .RequireScope("srm.supplier.create");
+            .RequireScope(GranularSrmScopeNames.LegacyPartnersImport);
         route.MapGet("/evaluations", (IQueryDispatcher queries, CancellationToken ct) =>
             ReadAsync(Evaluations, queries, ct))
-            .RequireScope("srm.performance.read");
+            .RequireScope(GranularSrmScopeNames.EvaluationsView);
         route.MapGet("/contracts", (IQueryDispatcher queries, CancellationToken ct) =>
             ReadAsync(Contracts, queries, ct))
-            .RequireScope("srm.contract.read");
+            .RequireScope(GranularSrmScopeNames.ContractsView);
 
         route.MapPost("/suppliers", (
                 SrmRecordRequest input, IQueryDispatcher queries, ICommandDispatcher commands,
                 ICatalogGroupRepository groups, ICatalogItemRepository items, HttpContext context,
                 CancellationToken ct) =>
             CreateAsync(Suppliers, "Proveedores SRM", input, commands, groups, items, context, ct))
-            .RequireScope("srm.supplier.create");
+            .RequireScope(GranularSrmScopeNames.SuppliersCreate);
 
         route.MapPost("/evaluations", (
                 SrmRecordRequest input, ICommandDispatcher commands,
                 ICatalogGroupRepository groups, ICatalogItemRepository items, HttpContext context,
                 CancellationToken ct) =>
             CreateAsync(Evaluations, "Evaluaciones SRM", input, commands, groups, items, context, ct))
-            .RequireScope("srm.performance.manage");
+            .RequireScope(GranularSrmScopeNames.EvaluationsCreate);
 
         route.MapPost("/contracts", (
                 SrmRecordRequest input, ICommandDispatcher commands,
                 ICatalogGroupRepository groups, ICatalogItemRepository items, HttpContext context,
                 CancellationToken ct) =>
             CreateAsync(Contracts, "Contratos SRM", input, commands, groups, items, context, ct))
-            .RequireScope("srm.contract.manage");
+            .RequireScope(GranularSrmScopeNames.ContractsCreate);
 
         route.MapPut("/suppliers/{supplierId:guid}", (
                 Guid supplierId, SrmRecordRequest input, ICommandDispatcher commands,
                 ICatalogGroupRepository groups, ICatalogItemRepository items, HttpContext context,
                 CancellationToken ct) =>
             UpdateSupplierAsync(supplierId, input, commands, groups, items, context, ct))
-            .RequireScope("srm.supplier.update");
+            .RequireScope(GranularSrmScopeNames.SuppliersEdit);
 
         route.MapDelete("/suppliers/{supplierId:guid}", (
                 Guid supplierId, IQueryDispatcher queries, ICommandDispatcher commands,
@@ -91,7 +91,7 @@ public static class SrmCatalogEndpoints
                 ServiceDbContext db, IConfiguration configuration, HttpContext context,
                 CancellationToken ct) =>
             DeleteSupplierAsync(supplierId, queries, commands, groups, items, db, configuration, context, ct))
-            .RequireScope("srm.supplier.archive");
+            .RequireScope(GranularSrmScopeNames.SuppliersArchive);
 
         route.MapSrmSupplierBankEndpoints();
         route.MapSrmSupplierFollowupEndpoints();
