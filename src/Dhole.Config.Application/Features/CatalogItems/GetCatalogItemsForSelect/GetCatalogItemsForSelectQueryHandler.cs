@@ -24,7 +24,8 @@ public sealed class GetCatalogItemsForSelectQueryHandler(
             // Country migrations also write directly to PostgreSQL; do not serve an old 3-country cache.
             && !string.Equals(query.CatalogGroupSlug, "countries", StringComparison.OrdinalIgnoreCase)
             // Pricing must see newly activated carriers, even when a Redis snapshot is stale.
-            && !string.Equals(query.CatalogGroupSlug?.Trim(), "carriers", StringComparison.OrdinalIgnoreCase);
+            && !string.Equals(query.CatalogGroupSlug?.Trim(), "carriers", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(query.CatalogGroupSlug?.Trim(), "cargo-package-types", StringComparison.OrdinalIgnoreCase);
 
         IReadOnlyCollection<CatalogItemSelectDto>? items = null;
 
