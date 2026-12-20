@@ -259,6 +259,7 @@ public sealed class CatalogItemRepository(ServiceDbContext dbContext)
                 x.Code.ToLower().Contains(value)
                 || x.Slug.ToLower().Contains(value)
                 || x.Name.ToLower().Contains(value)
+                || (x.CatalogGroup.Slug == "cargo-package-types" && x.Description != null && x.Description.ToLower().Contains(value))
             );
         }
 
