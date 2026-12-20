@@ -1,3 +1,7 @@
+## [2.2.0] - 2026-12-20
+
+- Catálogo de tipos de bultos bilingüe y búsqueda.
+
 ## [2.1.6] - 2026-12-15
 
 - Align component and native build metadata with coordinated Dhole 7.9.5 recovery; preserve existing application behavior and require CI/staging before production promotion.
