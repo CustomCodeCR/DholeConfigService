@@ -1,3 +1,7 @@
+## [2.2.1] - 2026-12-24
+
+- Proyecta los proveedores activos de SRM categorizados como aerolíneas para Operaciones.
+
 ## [2.2.0] - 2026-12-20
 
 - Catálogo de tipos de bultos bilingüe y búsqueda.

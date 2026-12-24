@@ -29,4 +29,7 @@
     <ProjectReference Include="..\Dhole.Config.Contracts\Dhole.Config.Contracts.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Dhole.Config.IntegrationTests" />
+  </ItemGroup>
 </Project>
