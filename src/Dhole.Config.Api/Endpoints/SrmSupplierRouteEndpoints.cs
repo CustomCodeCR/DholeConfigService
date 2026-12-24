@@ -35,6 +35,8 @@ internal static class SrmSupplierRouteEndpoints
         // Origin may nominate an active road supplier before route coverage is configured.
         routes.MapGet("/operations-road-supplier-coverage", OperationsRoadCoverage)
             .RequireScope(GranularSrmScopeNames.OperationsRoadSupplierCoverageView);
+        routes.MapGet("/operations-airlines", OperationsAirlines)
+            .RequireScope("operations.case.read");
         return routes;
     }
 
@@ -264,6 +266,37 @@ internal static class SrmSupplierRouteEndpoints
             return metadata.TryGetProperty("supplierType", out var type) && IsRoadType(type);
         }
         catch (JsonException) { return false; }
+    }
+
+    internal static bool IsAirlineSupplier(string? metadataJson)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(metadataJson ?? "{}");
+            var metadata = document.RootElement;
+            if (metadata.ValueKind != JsonValueKind.Object) return false;
+            static bool IsAirlineType(JsonElement value) => value.ValueKind == JsonValueKind.String &&
+                value.GetString()?.Trim().ToLowerInvariant() is "airline" or "international-air" or "international_air"
+                    or "aerolinea" or "aerolínea";
+            if (metadata.TryGetProperty("supplierTypes", out var types) && types.ValueKind == JsonValueKind.Array &&
+                types.EnumerateArray().Any(value => value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(value.GetString())))
+                return types.EnumerateArray().Any(IsAirlineType);
+            return metadata.TryGetProperty("supplierType", out var legacy) && IsAirlineType(legacy);
+        }
+        catch (JsonException) { return false; }
+    }
+
+    internal static async Task<IResult> OperationsAirlines(
+        Guid? supplierId, ServiceDbContext db, HttpContext http, CancellationToken ct)
+    {
+        http.Response.Headers.CacheControl = "private, no-store";
+        var suppliers = await db.CatalogItems.AsNoTracking()
+            .Where(x => x.CatalogGroup.Slug == "srm-suppliers" && x.CatalogGroup.IsActive && !x.CatalogGroup.IsDeleted &&
+                x.IsActive && !x.IsDeleted && (supplierId == null || x.Id == supplierId))
+            .OrderBy(x => x.Name).ThenBy(x => x.Id)
+            .Select(x => new { x.Id, x.Name, x.MetadataJson }).ToListAsync(ct);
+        return Results.Ok(suppliers.Where(x => IsAirlineSupplier(x.MetadataJson))
+            .Select(x => new { SupplierId = x.Id, SupplierName = x.Name }).ToArray());
     }
 
     private static async Task<IResult> OperationsRoadCoverage(
