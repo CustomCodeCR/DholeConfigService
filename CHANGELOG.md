@@ -1,3 +1,7 @@
+## [2.2.2] - 2026-12-29
+
+- Centraliza ubicaciones internacionales de GeoNames y UN/LOCODE, conserva las referencias existentes y sincroniza PostgreSQL con respaldo en Redis.
+
 ## [2.2.1] - 2026-12-24
 
 - Proyecta los proveedores activos de SRM categorizados como aerolíneas para Operaciones.

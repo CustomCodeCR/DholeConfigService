@@ -1,3 +1,4 @@
+using Dhole.Config.Api.Geography;
 using Dhole.Config.Application.Abstractions.Repositories;
 using Dhole.Config.Contracts.Catalogs;
 using Dhole.Config.Contracts.Grpc;
@@ -8,6 +9,20 @@ namespace Dhole.Config.Api.Grpc;
 public sealed class ConfigCatalogGrpcService(ICatalogItemRepository catalogItemRepository)
     : ConfigCatalogGrpc.ConfigCatalogGrpcBase
 {
+    public override async Task<ResolveRouteLocationResponse> ResolveRouteLocation(
+        ResolveRouteLocationRequest request, ServerCallContext context)
+    {
+        var resolver = context.GetHttpContext().RequestServices.GetRequiredService<RouteLocationResolver>();
+        static string? Optional(string value) => value.Length == 0 ? null : value;
+        var result = await resolver.ResolveAsync(Guid.TryParse(request.Id, out var id) ? id : Guid.Empty,
+            Optional(request.Role), Optional(request.Label), Optional(request.Country), Optional(request.Code),
+            Optional(request.TerminalType), context.CancellationToken);
+        return result.Location is { } location
+            ? new() { CanonicalId = (location.CanonicalId ?? location.Id).ToString("D"), Label = location.Label,
+                Country = location.CountryCode, TerminalType = location.TerminalType }
+            : new() { Reason = result.Reason ?? "LOCATION_REFERENCE_INVALID" };
+    }
+
     public override async Task<CatalogItemGrpcResponse> GetCatalogItemById(
         GetCatalogItemByIdGrpcRequest request,
         ServerCallContext context

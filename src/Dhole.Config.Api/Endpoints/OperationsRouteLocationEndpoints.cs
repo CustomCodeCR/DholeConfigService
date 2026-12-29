@@ -2,8 +2,7 @@ using System.Text.Json;
 using System.Globalization;
 using System.Text;
 using Dhole.Config.Api.Authorization;
-using Dhole.Config.Persistence.DbContexts;
-using Microsoft.EntityFrameworkCore;
+using Dhole.Config.Api.Geography;
 
 namespace Dhole.Config.Api.Endpoints;
 
@@ -11,9 +10,10 @@ namespace Dhole.Config.Api.Endpoints;
 /// from the display label or accepts an arbitrary client country code.</summary>
 public static class OperationsRouteLocationEndpoints
 {
-    public sealed record RouteAnchor(Guid Id, string Role, string Label, string? CountryCode = null);
+    public sealed record RouteAnchor(Guid Id, string Role, string Label, string? CountryCode = null,
+        string? Code = null, string? TerminalType = null);
     public sealed record ResolveRequest(Guid[] Ids, RouteAnchor[]? Anchors = null);
-    public sealed record Location(Guid Id, string Label, string CountryCode, string TerminalType, Guid? CanonicalId = null);
+    public sealed record Location(Guid Id, string Label, string CountryCode, string TerminalType, Guid? CanonicalId = null, string? GeographicCode = null);
     public sealed record Candidate(string Role, string Label, string? Value, Location Location);
 
     // Exact normalized labels identify a previously saved place, not its country.
@@ -37,7 +37,7 @@ public static class OperationsRouteLocationEndpoints
     public static IEndpointRouteBuilder MapOperationsRouteLocationEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapPost("/api/config/operations/route-locations/resolve", async (
-            ResolveRequest input, HttpContext http, ServiceDbContext db, CancellationToken ct) =>
+            ResolveRequest input, HttpContext http, [Microsoft.AspNetCore.Mvc.FromServices] RouteLocationResolver resolver, CancellationToken ct) =>
         {
             var scopes = http.User.Claims.Where(c => c.Type is "scope" or "scp" or "scopes")
                 .SelectMany(c => c.Value.Split([' ', ',', ';'], StringSplitOptions.RemoveEmptyEntries))
@@ -47,34 +47,25 @@ public static class OperationsRouteLocationEndpoints
             if (input.Ids is null || input.Ids.Length is < 1 or > 41 ||
                 input.Ids.Contains(Guid.Empty) || input.Ids.Distinct().Count() != input.Ids.Length ||
                 input.Anchors is { } anchors && (anchors.Length > 3 || anchors.Any(a => a is null || !input.Ids.Contains(a.Id) ||
-                    a.Role is not ("pol" or "poe" or "pod") || string.IsNullOrWhiteSpace(a.Label) || a.Label.Length > 250) ||
+                    a.Role is not ("pol" or "poe" or "pod") || a.Label is null || a.Label.Length > 250 || a.CountryCode?.Length > 100 || a.Code?.Length > 100 ||
+                    a.TerminalType is not (null or "CY" or "APT" or "SD")) ||
                     anchors.Select(a => a.Id).Distinct().Count() != anchors.Length))
                 return Results.BadRequest(new { code = "OPERATIONS_ROUTE_IDS_INVALID" });
 
-            var active = db.CatalogItems.AsNoTracking().Where(i =>
-                i.IsActive && !i.IsDeleted &&
-                i.CatalogGroup.IsActive && !i.CatalogGroup.IsDeleted &&
-                (i.CatalogGroup.Slug == "pol" || i.CatalogGroup.Slug == "poe" || i.CatalogGroup.Slug == "pod"))
-                ;
-            var rows = await active.Where(i => input.Ids.Contains(i.Id))
-                .Select(i => new { i.Id, i.Name, i.MetadataJson }).ToArrayAsync(ct);
-            var locations = rows.Select(r => ReadLocation(r.Id, r.Name, r.MetadataJson)).OfType<Location>().ToList();
-            var unresolved = input.Ids.Where(id => locations.All(l => l.Id != id)).ToArray();
-            if (unresolved.Length > 0 && input.Anchors is { Length: > 0 })
+            var hints = input.Anchors?.ToDictionary(a => a.Id);
+            var locations = new List<Location>();
+            var errors = new List<object>();
+            foreach (var id in input.Ids)
             {
-                var hints = input.Anchors.Where(a => unresolved.Contains(a.Id)).ToArray();
-                var roles = hints.Select(a => a.Role).Distinct().ToArray();
-                var alternatives = await active.Where(i => roles.Contains(i.CatalogGroup.Slug))
-                    .Select(i => new { i.Id, i.Name, i.Value, i.MetadataJson, Role = i.CatalogGroup.Slug }).ToArrayAsync(ct);
-                var candidates = alternatives.Select(r => (r, location: ReadLocation(r.Id, r.Name, r.MetadataJson)))
-                    .Where(x => x.location is not null)
-                    .Select(x => new Candidate(x.r.Role, x.r.Name, x.r.Value, x.location!)).ToArray();
-                foreach (var hint in hints)
-                    if (Recover(hint, candidates) is { } recovered) locations.Add(recovered);
+                var hint = hints?.GetValueOrDefault(id);
+                var result = await resolver.ResolveAsync(id, hint?.Role, hint?.Label, hint?.CountryCode, hint?.Code,
+                    hint?.TerminalType, ct);
+                if (result.Location is { } location) locations.Add(location);
+                else errors.Add(new { id, role = hint?.Role, reason = result.Reason });
             }
-            if (locations.Count != input.Ids.Length)
+            if (errors.Count > 0)
                 return Results.Conflict(new { code = "OPERATIONS_ROUTE_LOCATION_UNVERIFIED",
-                    unresolvedIds = input.Ids.Where(id => locations.All(l => l.Id != id)).ToArray() });
+                    unresolvedIds = input.Ids.Where(id => locations.All(l => l.Id != id)).ToArray(), errors });
             http.Response.Headers.CacheControl = "private, no-store";
             return Results.Ok(locations);
         }).RequireAuthorization().RequireScope(GranularOperationsConfigScopeNames.RouteLocationsResolve);
