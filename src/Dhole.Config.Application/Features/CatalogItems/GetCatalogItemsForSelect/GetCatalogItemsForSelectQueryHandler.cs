@@ -15,14 +15,15 @@ public sealed class GetCatalogItemsForSelectQueryHandler(
         CancellationToken cancellationToken = default
     )
     {
+        if (query.CatalogGroupSlug?.Trim().ToLowerInvariant() is "pol" or "poe" or "pod" or "land-pol" or "land-poe" or "land-pod" or "countries")
+            return await catalogItems.GetForSelectAsync(query.CatalogGroupId, query.CatalogGroupSlug, query.Search, cancellationToken);
+
         var canUseCache =
             query.CatalogGroupId is null
             && !string.IsNullOrWhiteSpace(query.CatalogGroupSlug)
             && string.IsNullOrWhiteSpace(query.Search)
             // Direct SQL warehouse migrations do not invalidate Redis select snapshots.
             && !string.Equals(query.CatalogGroupSlug, "pricing-warehouses", StringComparison.OrdinalIgnoreCase)
-            // Country migrations also write directly to PostgreSQL; do not serve an old 3-country cache.
-            && !string.Equals(query.CatalogGroupSlug, "countries", StringComparison.OrdinalIgnoreCase)
             // Pricing must see newly activated carriers, even when a Redis snapshot is stale.
             && !string.Equals(query.CatalogGroupSlug?.Trim(), "carriers", StringComparison.OrdinalIgnoreCase)
             && !string.Equals(query.CatalogGroupSlug?.Trim(), "cargo-package-types", StringComparison.OrdinalIgnoreCase);
