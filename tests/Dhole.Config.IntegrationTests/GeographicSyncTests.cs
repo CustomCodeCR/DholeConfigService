@@ -48,6 +48,16 @@ public sealed class GeographicSyncTests
             """).ToArrayAsync(ct));
         CollectionAssert.AreEqual(new[] { "US" }, await GeographicSync.DueCountriesAsync(db, ct));
 
+        foreach (var alias in new[] { "Ho Chi Minh", "Ho Chi Minh City", "Hồ Chí Minh", "Saigon", "Sài Gòn" })
+        {
+            var ports = await GeographicCatalog.FindPortsByCityAsync(db, "VN", GeographicCatalog.Key(alias), ct);
+            Assert.HasCount(1, ports);
+            Assert.AreEqual("VNSGN", JsonSerializer.Deserialize<GeographicPlace>(ports[0].Data)?.Code);
+            Assert.AreEqual("CY", JsonSerializer.Deserialize<GeographicPlace>(ports[0].Data)?.TerminalType);
+        }
+        Assert.HasCount(0, await GeographicCatalog.FindPortsByCityAsync(db, "VN", GeographicCatalog.Key("Ho Chi Mint"), ct));
+        Assert.HasCount(0, await GeographicCatalog.FindPortsByCityAsync(db, "CR", GeographicCatalog.Key("Ho Chi Minh"), ct));
+
         var handler = new FeedHandler();
         var builder = Host.CreateApplicationBuilder();
         builder.Services.AddDbContext<ServiceDbContext>(o => o.UseNpgsql(connection));

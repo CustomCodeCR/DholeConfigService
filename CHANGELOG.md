@@ -1,3 +1,8 @@
+## [2.2.4] - 2026-12-29
+
+- Resuelve aliases exactos de ciudades hacia puertos mediante un UN/LOCODE compartido.
+- Consulta las ubicaciones operativas vigentes con una sola lectura de catálogo.
+
 ## [2.2.3] - 2026-12-29
 
 - Parametriza el patrón de países del sincronizador geográfico y aísla sus fallos con reintentos acotados.
