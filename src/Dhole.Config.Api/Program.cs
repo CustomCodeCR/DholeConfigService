@@ -3,6 +3,7 @@ using CustomCodeFramework.Api.Swagger;
 using CustomCodeFramework.Core.Abstractions;
 using Dhole.Config.Api.Endpoints;
 using Dhole.Config.Api.Grpc;
+using Dhole.Config.Api.Geography;
 using Dhole.Config.Api.Middleware;
 using Dhole.Config.Application.Abstractions.Cache;
 using Dhole.Config.Application.DependencyInjection;
@@ -52,6 +53,15 @@ builder.Services.AddCors(options =>
 builder.Services.AddGrpc();
 builder.Services.AddHttpClient();
 builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient(nameof(GeographicSync), client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(45);
+    client.MaxResponseContentBufferSize = 96 * 1024 * 1024;
+});
+builder.Services.AddSingleton<GeographicSync>();
+builder.Services.AddHostedService<GeographicSync>(services => services.GetRequiredService<GeographicSync>());
+builder.Services.AddScoped<GeographicCatalog>();
+builder.Services.AddScoped<RouteLocationResolver>();
 
 builder.Services.AddApplication();
 builder.Services.AddPersistence(builder.Configuration);
