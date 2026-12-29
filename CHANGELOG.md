@@ -1,3 +1,8 @@
+## [2.2.3] - 2026-12-29
+
+- Parametriza el patrón de países del sincronizador geográfico y aísla sus fallos con reintentos acotados.
+- Expone el estado de sincronización en el health de Config y valida la recuperación con PostgreSQL 16.
+
 ## [2.2.2] - 2026-12-29
 
 - Centraliza ubicaciones internacionales de GeoNames y UN/LOCODE, conserva las referencias existentes y sincroniza PostgreSQL con respaldo en Redis.

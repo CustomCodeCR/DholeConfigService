@@ -12,6 +12,18 @@ jobs:
   build-test:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: geo_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d geo_test"
+          --health-interval 2s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -34,4 +46,6 @@ jobs:
       - name: Compile release solution
         run: dotnet build 'DholeConfigService.slnx' --configuration Release --no-restore
       - name: Run release solution tests
+        env:
+          DHOLE_GEOGRAPHY_TEST_POSTGRES: Host=127.0.0.1;Port=${{ job.services.postgres.ports[5432] }};Database=geo_test;Username=postgres
         run: dotnet test 'DholeConfigService.slnx' --configuration Release --no-build --verbosity normal
