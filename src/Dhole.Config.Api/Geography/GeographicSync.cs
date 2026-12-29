@@ -16,136 +16,201 @@ public sealed class GeographicSync(IServiceScopeFactory scopes, IHttpClientFacto
     private const string GeoNames = "https://download.geonames.org/export/dump/";
     private const string Unlocode = "https://raw.githubusercontent.com/datasets/un-locode/main/data/code-list.csv";
 
+    private const string CountryPattern = "^[A-Z]{2}$";
     private readonly ConcurrentDictionary<string, Lazy<Task<bool>>> active = new();
+    private readonly ConcurrentDictionary<string, bool> failures = new();
     private readonly SemaphoreSlim downloads = new(2);
+    private CancellationToken serviceStopping;
+    private long lastSuccessTicks;
+    private long lastScheduleTicks;
 
     public sealed record SyncState(DateTime? SucceededAt, DateTime? LastModified, string? Etag);
 
+    internal object Status()
+    {
+        var degraded = failures.Keys.Order().ToArray();
+        var succeeded = Interlocked.Read(ref lastSuccessTicks);
+        return new
+        {
+            status = degraded.Length > 0 ? "Degraded" : succeeded == 0 ? "Pending" : "Healthy",
+            lastSucceededAtUtc = UtcDate(succeeded),
+            lastScheduleSucceededAtUtc = UtcDate(Interlocked.Read(ref lastScheduleTicks)),
+            failedOperations = degraded
+        };
+    }
+
+    private static DateTime? UtcDate(long ticks) => ticks == 0 ? null : new(ticks, DateTimeKind.Utc);
+
+    internal static Task<string[]> DueCountriesAsync(ServiceDbContext db, CancellationToken ct) =>
+        db.Database.SqlQuery<string>($"""
+            SELECT feed AS "Value" FROM config.global_location_sync
+            WHERE feed ~ {CountryPattern} AND succeeded_at < now() - interval '1 day'
+            ORDER BY attempted_at LIMIT 5
+            """).ToArrayAsync(ct);
+
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(5));
-        do
+        serviceStopping = ct;
+        while (!ct.IsCancellationRequested)
         {
             foreach (var feed in new[] { "countries", "unlocode", "regions", "cities500" })
                 await RefreshAsync(feed, ct, background: true);
-            try
+
+            var countries = await RunOperationAsync("schedule", async () =>
             {
                 using var scope = scopes.CreateScope();
-                var db = scope.ServiceProvider.GetRequiredService<ServiceDbContext>();
-                var countries = await db.Database.SqlQueryRaw<string>("""
-                    SELECT feed AS "Value" FROM config.global_location_sync
-                    WHERE feed ~ '^[A-Z]{2}$' AND succeeded_at < now() - interval '1 day'
-                    ORDER BY attempted_at LIMIT 5
-                    """).ToArrayAsync(ct);
-                foreach (var country in countries) await RefreshAsync(country, ct, background: true);
-            }
-            catch (NpgsqlException ex) when (!ct.IsCancellationRequested)
-            {
-                logger.LogWarning(ex, "Could not read the geographic synchronization schedule.");
-            }
-        } while (await timer.WaitForNextTickAsync(ct));
+                var due = await DueCountriesAsync(scope.ServiceProvider.GetRequiredService<ServiceDbContext>(), ct);
+                Interlocked.Exchange(ref lastScheduleTicks, DateTime.UtcNow.Ticks);
+                return due;
+            }, Array.Empty<string>(), ct);
+            foreach (var country in countries) await RefreshAsync(country, ct, background: true);
+            await Task.Delay(TimeSpan.FromMinutes(5), ct);
+        }
     }
 
     internal async Task<bool> RefreshAsync(string feed, CancellationToken ct, bool background = false)
     {
+        ct.ThrowIfCancellationRequested();
         var work = active.GetOrAdd(feed, key => new(() => RunAsync(key)));
         try { return await work.Value.WaitAsync(background ? Timeout.InfiniteTimeSpan : TimeSpan.FromSeconds(3), ct); }
         catch (TimeoutException) { return false; }
-        finally
-        {
-            if (work.Value.IsCompleted) active.TryRemove(KeyValuePair.Create(feed, work));
-        }
     }
 
     private async Task<bool> RunAsync(string feed)
     {
-        var ct = lifetime.ApplicationStopping;
-        await downloads.WaitAsync(ct);
-        try { return await ImportAsync(feed, ct); }
-        finally { downloads.Release(); }
-    }
-
-    private async Task<bool> ImportAsync(string feed, CancellationToken ct)
-    {
+        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(serviceStopping, lifetime.ApplicationStopping);
+        var ct = stopping.Token;
         try
         {
-            using var scope = scopes.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<ServiceDbContext>();
-            var now = DateTime.UtcNow;
-            var state = await db.Database.SqlQuery<SyncState>($"""
-                SELECT succeeded_at AS "SucceededAt", last_modified AS "LastModified", etag AS "Etag"
-                FROM config.global_location_sync WHERE feed = {feed}
-                """).SingleOrDefaultAsync(ct);
-            if (state?.SucceededAt > now.AddDays(-1)) return true;
-
-            var claimed = await db.Database.ExecuteSqlInterpolatedAsync($"""
-                INSERT INTO config.global_location_sync (feed, attempted_at) VALUES ({feed}, {now})
-                ON CONFLICT (feed) DO UPDATE SET attempted_at = excluded.attempted_at
-                WHERE config.global_location_sync.attempted_at < {now.AddMinutes(-3)}
-                  AND (config.global_location_sync.succeeded_at IS NULL
-                    OR config.global_location_sync.succeeded_at < {now.AddDays(-1)})
-                """, ct);
-            if (claimed == 0) return state?.SucceededAt is not null;
-
-            var file = feed switch
+            await downloads.WaitAsync(ct);
+            try
             {
-                "countries" => "countryInfo.txt",
-                "regions" => "admin1CodesASCII.txt",
-                _ => feed + ".zip"
-            };
-            using var request = new HttpRequestMessage(HttpMethod.Get, feed == "unlocode" ? Unlocode : GeoNames + file);
-            request.Headers.IfModifiedSince = state?.LastModified;
-            if (state?.Etag is { } etag) request.Headers.IfNoneMatch.ParseAdd(etag);
-            using var client = clients.CreateClient(nameof(GeographicSync));
-            using var response = await client.SendAsync(request, ct);
-            var unchanged = response.StatusCode == HttpStatusCode.NotModified;
-            await using var transaction = await db.Database.BeginTransactionAsync(ct);
-            if (!unchanged)
-            {
-                response.EnsureSuccessStatusCode();
-                await using var content = await response.Content.ReadAsStreamAsync(ct);
-                var rows = Read(feed, content).DistinctBy(p => p.Source).OrderBy(p => p.Source, StringComparer.Ordinal).ToArray();
-                if (rows.Length < (feed == "countries" ? 200 : GeographicCatalog.CountryCode(feed) ? 1 : 1000))
-                    throw new InvalidDataException($"Incomplete geographic feed {feed}.");
-                foreach (var batch in rows.Chunk(1000))
-                {
-                    var json = JsonSerializer.Serialize(batch.Select(p => new
-                    {
-                        source = p.Source,
-                        country = p.Country,
-                        kind = p.Kind,
-                        codes = new[] { p.Code, p.Iso3, p.Iata }.Select(GeographicCatalog.Key).Where(v => v.Length > 0).Distinct(),
-                        names = p.Aliases.Append(p.Name).Select(GeographicCatalog.Key).Where(v => v.Length > 0).Distinct(),
-                        data = p
-                    }));
-                    await db.Database.ExecuteSqlInterpolatedAsync($"""
-                        INSERT INTO config.global_locations AS stored (id, country, kind, codes, names, data)
-                        SELECT md5(source)::uuid, country, kind, codes, names, data
-                        FROM jsonb_to_recordset({json}::jsonb)
-                            AS x(source text, country text, kind text, codes text[], names text[], data jsonb)
-                        ON CONFLICT (id) DO UPDATE SET country = excluded.country, kind = excluded.kind,
-                            codes = excluded.codes, names = excluded.names, data = excluded.data
-                        WHERE (stored.country, stored.kind, stored.codes, stored.names, stored.data)
-                           IS DISTINCT FROM (excluded.country, excluded.kind, excluded.codes, excluded.names, excluded.data)
-                        """, ct);
-                }
+                var attemptedAt = DateTime.UtcNow;
+                return await RunOperationAsync<bool>("feed:" + feed, () => ImportAsync(feed, attemptedAt, ct), false, ct);
             }
+            finally { downloads.Release(); }
+        }
+        finally { active.TryRemove(feed, out _); }
+    }
 
-            await db.Database.ExecuteSqlInterpolatedAsync($"""
-                UPDATE config.global_location_sync SET succeeded_at = {DateTime.UtcNow},
-                    last_modified = {response.Content.Headers.LastModified?.UtcDateTime ?? state?.LastModified},
-                    etag = {response.Headers.ETag?.ToString() ?? state?.Etag}
-                WHERE feed = {feed}
-                """, ct);
-            await transaction.CommitAsync(ct);
+    private async Task<T> RunOperationAsync<T>(string operation, Func<Task<T>> run, T fallback, CancellationToken ct)
+    {
+        if (failures.TryGetValue(operation, out var blocked) && blocked) return fallback;
+        for (var attempt = 1; ; attempt++)
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                var result = await run();
+                if (result is not false) failures.TryRemove(operation, out _);
+                return result;
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested && ex is not (OutOfMemoryException or AccessViolationException))
+            {
+                var transient = ex switch
+                {
+                    NpgsqlException db => db.IsTransient,
+                    HttpRequestException http => http.StatusCode is null or HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests
+                        || (int)http.StatusCode >= 500,
+                    TimeoutException or OperationCanceledException => true,
+                    _ => false
+                };
+                var permanent = !transient && ex is not (HttpRequestException or IOException or InvalidDataException or MalformedLineException);
+                failures[operation] = permanent;
+                if (transient && attempt < 3)
+                {
+                    logger.LogWarning(ex, "Geographic sync {Operation} failed on attempt {Attempt}; retrying.", operation, attempt);
+                    await Task.Delay(TimeSpan.FromSeconds(attempt), ct);
+                    continue;
+                }
+                logger.LogError(ex, "Geographic sync {Operation} degraded after {Attempt} attempts; blocked until restart: {Blocked}.",
+                    operation, attempt, permanent);
+                return fallback;
+            }
+        }
+    }
+
+    private async Task<bool> ImportAsync(string feed, DateTime attemptedAt, CancellationToken ct)
+    {
+        using var scope = scopes.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ServiceDbContext>();
+        var state = await db.Database.SqlQuery<SyncState>($"""
+            SELECT succeeded_at AS "SucceededAt", last_modified AS "LastModified", etag AS "Etag"
+            FROM config.global_location_sync WHERE feed = {feed}
+            """).SingleOrDefaultAsync(ct);
+        if (state?.SucceededAt is { } previousSuccess && previousSuccess > attemptedAt.AddDays(-1))
+        {
+            if (previousSuccess.Ticks > Interlocked.Read(ref lastSuccessTicks))
+                Interlocked.Exchange(ref lastSuccessTicks, previousSuccess.Ticks);
             return true;
         }
-        catch (Exception ex) when (!ct.IsCancellationRequested &&
-            ex is HttpRequestException or IOException or FormatException or MalformedLineException or NpgsqlException or OperationCanceledException)
+
+        var claimed = await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO config.global_location_sync (feed, attempted_at) VALUES ({feed}, {attemptedAt})
+            ON CONFLICT (feed) DO UPDATE SET attempted_at = excluded.attempted_at
+            WHERE (config.global_location_sync.attempted_at < {attemptedAt.AddMinutes(-3)}
+                OR config.global_location_sync.attempted_at = excluded.attempted_at)
+              AND (config.global_location_sync.succeeded_at IS NULL
+                OR config.global_location_sync.succeeded_at < {attemptedAt.AddDays(-1)})
+            """, ct);
+        if (claimed == 0) return false;
+
+        var file = feed switch
         {
-            logger.LogWarning(ex, "Geographic sync failed for {Feed}; keeping the last imported data.", feed);
-            return false;
+            "countries" => "countryInfo.txt",
+            "regions" => "admin1CodesASCII.txt",
+            _ => feed + ".zip"
+        };
+        using var request = new HttpRequestMessage(HttpMethod.Get, feed == "unlocode" ? Unlocode : GeoNames + file);
+        request.Headers.IfModifiedSince = state?.LastModified;
+        if (state?.Etag is { } etag) request.Headers.IfNoneMatch.ParseAdd(etag);
+        using var client = clients.CreateClient(nameof(GeographicSync));
+        using var response = await client.SendAsync(request, ct);
+        var unchanged = response.StatusCode == HttpStatusCode.NotModified;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        if (!unchanged)
+        {
+            response.EnsureSuccessStatusCode();
+            await using var content = await response.Content.ReadAsStreamAsync(ct);
+            var rows = Read(feed, content).DistinctBy(p => p.Source).OrderBy(p => p.Source, StringComparer.Ordinal).ToArray();
+            if (rows.Length < (feed == "countries" ? 200 : GeographicCatalog.CountryCode(feed) ? 1 : 1000))
+                throw new InvalidDataException($"Incomplete geographic feed {feed}.");
+            foreach (var batch in rows.Chunk(1000))
+            {
+                var json = JsonSerializer.Serialize(batch.Select(p => new
+                {
+                    source = p.Source,
+                    country = p.Country,
+                    kind = p.Kind,
+                    codes = new[] { p.Code, p.Iso3, p.Iata }.Select(GeographicCatalog.Key).Where(v => v.Length > 0).Distinct(),
+                    names = p.Aliases.Append(p.Name).Select(GeographicCatalog.Key).Where(v => v.Length > 0).Distinct(),
+                    data = p
+                }));
+                await db.Database.ExecuteSqlInterpolatedAsync($"""
+                    INSERT INTO config.global_locations AS stored (id, country, kind, codes, names, data)
+                    SELECT md5(source)::uuid, country, kind, codes, names, data
+                    FROM jsonb_to_recordset({json}::jsonb)
+                        AS x(source text, country text, kind text, codes text[], names text[], data jsonb)
+                    ON CONFLICT (id) DO UPDATE SET country = excluded.country, kind = excluded.kind,
+                        codes = excluded.codes, names = excluded.names, data = excluded.data
+                    WHERE (stored.country, stored.kind, stored.codes, stored.names, stored.data)
+                       IS DISTINCT FROM (excluded.country, excluded.kind, excluded.codes, excluded.names, excluded.data)
+                    """, ct);
+            }
         }
+
+        var succeededAt = DateTime.UtcNow;
+        var updated = await db.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE config.global_location_sync SET succeeded_at = {succeededAt},
+                last_modified = {response.Content.Headers.LastModified?.UtcDateTime ?? state?.LastModified},
+                etag = {response.Headers.ETag?.ToString() ?? state?.Etag}
+            WHERE feed = {feed} AND attempted_at = {attemptedAt}
+            """, ct);
+        if (updated == 0) return false;
+        await transaction.CommitAsync(ct);
+        Interlocked.Exchange(ref lastSuccessTicks, succeededAt.Ticks);
+        logger.LogInformation("Geographic sync completed for {Feed}; unchanged: {Unchanged}.", feed, unchanged);
+        return true;
     }
 
     private static IEnumerable<GeographicPlace> Read(string feed, Stream content)

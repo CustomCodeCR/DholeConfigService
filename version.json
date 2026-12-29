@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "ecosystem": "Dhole",
   "component": "DholeConfigService",
-  "version": "2.2.2",
-  "ecosystemVersion": "7.47.27",
-  "releaseId": "DH-20261229-GLOBAL-LOCATION-CATALOG-74727",
+  "version": "2.2.3",
+  "ecosystemVersion": "7.47.29",
+  "releaseId": "DH-20261229-CONFIG-GEOGRAPHIC-SYNC-74729",
   "releaseStatus": "candidate-ci-production-pending",
-  "businessReleaseId": "DH-20261229-GLOBAL-LOCATION-CATALOG-74727"
+  "businessReleaseId": "DH-20261229-CONFIG-GEOGRAPHIC-SYNC-74729"
 }

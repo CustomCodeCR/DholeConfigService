@@ -80,13 +80,14 @@ if (app.Environment.IsDevelopment())
 
 app.MapGet(
         "/health",
-        () =>
+        (GeographicSync geographicSync) =>
         {
             return Results.Ok(
                 new
                 {
                     service = "DholeConfigService",
                     status = "Healthy",
+                    geographicSync = geographicSync.Status(),
                     timestamp = DateTimeOffset.UtcNow,
                 }
             );
