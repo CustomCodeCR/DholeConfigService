@@ -28,14 +28,21 @@ public sealed class GeographicSync(IServiceScopeFactory scopes, IHttpClientFacto
         {
             foreach (var feed in new[] { "countries", "unlocode", "regions", "cities500" })
                 await RefreshAsync(feed, ct, background: true);
-            using var scope = scopes.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<ServiceDbContext>();
-            var countries = await db.Database.SqlQueryRaw<string>("""
-                SELECT feed AS "Value" FROM config.global_location_sync
-                WHERE feed ~ '^[A-Z]{2}$' AND succeeded_at < now() - interval '1 day'
-                ORDER BY attempted_at LIMIT 5
-                """).ToArrayAsync(ct);
-            foreach (var country in countries) await RefreshAsync(country, ct, background: true);
+            try
+            {
+                using var scope = scopes.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<ServiceDbContext>();
+                var countries = await db.Database.SqlQueryRaw<string>("""
+                    SELECT feed AS "Value" FROM config.global_location_sync
+                    WHERE feed ~ '^[A-Z]{2}$' AND succeeded_at < now() - interval '1 day'
+                    ORDER BY attempted_at LIMIT 5
+                    """).ToArrayAsync(ct);
+                foreach (var country in countries) await RefreshAsync(country, ct, background: true);
+            }
+            catch (NpgsqlException ex) when (!ct.IsCancellationRequested)
+            {
+                logger.LogWarning(ex, "Could not read the geographic synchronization schedule.");
+            }
         } while (await timer.WaitForNextTickAsync(ct));
     }
 
