@@ -26,11 +26,13 @@ public sealed class RouteLocationResolver(ICatalogItemRepository items, Geograph
 
         var item = await items.GetLookupByIdAsync(id, ct);
         if (item is not null && ValidGroup(item) && FromItem(item) is { } registered &&
-            (countryCode.Length == 0 || registered.CountryCode == countryCode))
+            (countryCode.Length == 0 || registered.CountryCode == countryCode) &&
+            (terminal is null || terminal == registered.TerminalType))
             return new(registered);
 
         if (await geography.ByIdAsync(id, ct) is { } exact && FromGlobal(exact) is { } known &&
-            (countryCode.Length == 0 || known.CountryCode == countryCode))
+            (countryCode.Length == 0 || known.CountryCode == countryCode) &&
+            (terminal is null || terminal == known.TerminalType))
             return new(known);
 
         var name = GeographicCatalog.Key(label);
@@ -67,8 +69,11 @@ public sealed class RouteLocationResolver(ICatalogItemRepository items, Geograph
                 countryCode = suffix;
             }
         }
-        var lookup = await geography.FindAsync(countryCode, locationCode, label, terminal, ct);
-        if (lookup.Matches.Length == 0 && locationCode.Length > 0 && !LooksLikeLocode(locationCode, countryCode) && name.Length > 0)
+        var locode = LooksLikeLocode(locationCode, countryCode);
+        var iata = terminal == "APT" && locationCode.Length == 3 && locationCode.All(char.IsAsciiLetter);
+        // Internal catalog codes have no meaning in the geographic sources.
+        var lookup = await geography.FindAsync(countryCode, locode || iata ? locationCode : null, label, terminal, ct);
+        if (lookup.Matches.Length == 0 && iata && name.Length > 0)
         {
             var byName = await geography.FindAsync(countryCode, null, label, terminal, ct);
             if (byName.Matches.Length > 0 || !lookup.SourceUnavailable) lookup = byName;

@@ -272,6 +272,7 @@ public sealed class CatalogItemRepository(ServiceDbContext dbContext)
                 catalogGroupSlug is not null
                     && (catalogGroupSlug.Equals("pol", StringComparison.OrdinalIgnoreCase)
                         || catalogGroupSlug.Equals("poe", StringComparison.OrdinalIgnoreCase)
+                        || catalogGroupSlug.Equals("pod", StringComparison.OrdinalIgnoreCase)
                         || catalogGroupSlug.Equals("countries", StringComparison.OrdinalIgnoreCase)
                         || catalogGroupSlug.Trim().Equals("carriers", StringComparison.OrdinalIgnoreCase))
                     ? 2500
@@ -281,7 +282,7 @@ public sealed class CatalogItemRepository(ServiceDbContext dbContext)
                         : 50
             )
             .Select(x => new CatalogItemSelectDto(
-                x.Slug,
+                (x.Value ?? "").Trim(),
                 x.Name,
                 x.Id,
                 x.Code,

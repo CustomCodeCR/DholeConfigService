@@ -80,7 +80,7 @@ public sealed class GeographicCatalog(ServiceDbContext db, ICacheService cache, 
         }
         catch (RedisException) { }
 
-        var matches = await QueryAsync();
+        var matches = await FindLocalAsync();
         var unavailable = false;
         if (matches.Length == 0)
         {
@@ -92,7 +92,7 @@ public sealed class GeographicCatalog(ServiceDbContext db, ICacheService cache, 
                 unavailable = !await sync.RefreshAsync("cities500", ct) || unavailable;
             revision = await RevisionAsync();
             cacheKey = CacheKey(revision);
-            matches = await QueryAsync();
+            matches = await FindLocalAsync();
         }
         if (matches.Length > 0)
         {
@@ -101,12 +101,21 @@ public sealed class GeographicCatalog(ServiceDbContext db, ICacheService cache, 
         }
         return new(matches, matches.Length == 0 && unavailable);
 
-        string CacheKey(long version) => $"config:geo:1:{version}:{countryKey}:{terminal}:{locationCode}:{name}";
+        string CacheKey(long version) => $"config:geo:2:{version}:{countryKey}:{terminal}:{locationCode}:{name}";
 
         Task<long> RevisionAsync() => db.Database.SqlQueryRaw<long>("""
             SELECT coalesce((extract(epoch FROM max(succeeded_at)) * 1000000)::bigint, 0) AS "Value"
             FROM config.global_location_sync
             """).SingleAsync(ct);
+
+        async Task<Match[]> FindLocalAsync()
+        {
+            var exact = await QueryAsync();
+            if (exact.Length > 0 || terminal != "CY" || countryKey.Length != 2 || locationCode.Length > 0 || name.Length == 0)
+                return exact;
+
+            return await FindPortsByCityAsync(db, countryKey, name, ct);
+        }
 
         Task<Match[]> QueryAsync() => db.Database.SqlQuery<Match>($"""
             SELECT id AS "Id", data::text AS "Data" FROM config.global_locations
@@ -124,4 +133,21 @@ public sealed class GeographicCatalog(ServiceDbContext db, ICacheService cache, 
             LIMIT 2
             """).ToArrayAsync(ct);
     }
+    // An exact city alias identifies a maritime port only through a shared UN/LOCODE.
+    internal static Task<Match[]> FindPortsByCityAsync(ServiceDbContext db, string country, string name, CancellationToken ct) =>
+        db.Database.SqlQuery<Match>($"""
+            SELECT port.id AS "Id", port.data::text AS "Data"
+            FROM config.global_locations AS port
+            WHERE port.country = {country} AND port.kind = 'PORT'
+              AND EXISTS (
+                SELECT 1 FROM config.global_locations AS city
+                CROSS JOIN LATERAL unnest(city.codes) AS code(value)
+                WHERE city.country = port.country AND city.kind = 'CITY'
+                  AND city.names @> ARRAY[{name}]
+                  AND length(code.value) = 5 AND left(code.value, 2) = city.country
+                  AND port.codes @> ARRAY[code.value]
+              )
+            LIMIT 2
+            """).ToArrayAsync(ct);
+
 }
