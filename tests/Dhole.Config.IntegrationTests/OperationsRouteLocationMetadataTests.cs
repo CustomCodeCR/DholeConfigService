@@ -1,10 +1,21 @@
 using Dhole.Config.Api.Endpoints;
+using Dhole.Config.Api.Geography;
 
 namespace Dhole.Config.IntegrationTests;
 
 [TestClass]
 public sealed class OperationsRouteLocationMetadataTests
 {
+    [TestMethod]
+    public void VietnameseLocationAliasesNormalizeWithoutMatchingTheAirport()
+    {
+        Assert.AreEqual("HOCHIMINH", GeographicCatalog.Key(" Hồ Chí Minh "));
+        Assert.AreEqual("THANHPHOHOCHIMINH", GeographicCatalog.Key("Thành phố Hồ Chí Minh"));
+        Assert.AreEqual(GeographicCatalog.Key("Saigon"), GeographicCatalog.Key("Sài Gòn"));
+        Assert.AreEqual("VNSGN", GeographicCatalog.Key("vn sgn"));
+        Assert.AreNotEqual(GeographicCatalog.Key("Ho Chi Minh City"), GeographicCatalog.Key("Tan Son Nhat Airport"));
+    }
+
     [TestMethod]
     public void HistoricalReferenceRecoversOnlyUniqueActiveCatalogIdentity()
     {
