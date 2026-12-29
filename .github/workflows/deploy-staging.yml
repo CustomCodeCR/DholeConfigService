@@ -192,3 +192,32 @@ jobs:
           fi
           printf '### Deployment SLO\n- Result: %s\n- Elapsed: %ss (%s)\n- Target: <300s\n' "$JOB_RESULT" "$elapsed" "$scope" >> "$GITHUB_STEP_SUMMARY"
           if (( elapsed >= 300 )); then echo "::warning::Deployment SLO exceeded: ${elapsed}s"; fi
+      - name: Observe geographic sync stability for five minutes
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$(jq -r .releaseId version.json)" != DH-20261229-CONFIG-GEOGRAPHIC-SYNC-74729 ]]; then exit 0; fi
+          CONTAINER_ID="$(docker compose --env-file "$DHOLE_ENV_FILE" -f "$COMPOSE_FILE" -f "$COMPOSE_OVERRIDE" -p "$COMPOSE_PROJECT" ps -q config-api)"
+          test -n "$CONTAINER_ID"
+          CONFIG_IP="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$CONTAINER_ID")"
+          STARTED="$(docker inspect -f '{{.State.StartedAt}}' "$CONTAINER_ID")"
+          deadline=$((SECONDS + 300))
+          samples=0
+          while true; do
+            read -r running restarts docker_health <<< "$(docker inspect -f '{{.State.Running}} {{.RestartCount}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$CONTAINER_ID")"
+            [[ "$running" == true && "$restarts" == 0 && ( "$docker_health" == healthy || "$docker_health" == none ) ]]
+            health="$(curl -fsS --max-time 10 "http://${CONFIG_IP}:8080/health")"
+            jq -e '.status == "Healthy"' <<< "$health" >/dev/null
+            test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/api/health/config)" = 200
+            samples=$((samples + 1))
+            if (( SECONDS >= deadline )); then break; fi
+            sleep 10
+          done
+          logs="$(docker logs --since "$STARTED" "$CONTAINER_ID" 2>&1)"
+          if grep -Eqi 'System\.FormatException|BackgroundService failed|Application is shutting down' <<< "$logs"; then
+            echo "::error::Config registró un error de formato, un fallo del worker o un apagado inesperado."
+            exit 1
+          fi
+          geography="$(jq -c '.geographicSync' <<< "$health")"
+          printf 'Config API: %s muestras en ≥300 s, reinicios=%s, Docker=%s, HTTP gateway=200. GeographicSync: %s\n' "$samples" "$restarts" "$docker_health" "$geography" | tee -a "$GITHUB_STEP_SUMMARY"
+          jq -e '.status == "Healthy" and .lastSucceededAtUtc != null and .lastScheduleSucceededAtUtc != null' <<< "$geography" >/dev/null
